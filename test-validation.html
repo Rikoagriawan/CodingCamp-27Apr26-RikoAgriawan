@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Validation Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; }
+        .pass { color: green; }
+        .fail { color: red; }
+    </style>
+</head>
+<body>
+    <h1>Form Validation Test</h1>
+    
+    <div class="test-section">
+        <h2>FormValidator Class Tests</h2>
+        <div id="test-results"></div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Test the FormValidator class
+        function runTests() {
+            const validator = new FormValidator();
+            const results = [];
+
+            // Test 1: Valid form data
+            const validData = {
+                itemName: 'Lunch',
+                amount: '12.50',
+                category: 'Food'
+            };
+            const validResult = validator.validateForm(validData);
+            results.push({
+                test: 'Valid form data',
+                passed: validResult.isValid === true,
+                details: `Expected: true, Got: ${validResult.isValid}`
+            });
+
+            // Test 2: Empty item name
+            const emptyNameData = {
+                itemName: '',
+                amount: '12.50',
+                category: 'Food'
+            };
+            const emptyNameResult = validator.validateForm(emptyNameData);
+            results.push({
+                test: 'Empty item name should be invalid',
+                passed: emptyNameResult.isValid === false && emptyNameResult.errors.itemName,
+                details: `Expected: false with itemName error, Got: ${emptyNameResult.isValid}, Error: ${emptyNameResult.errors.itemName || 'none'}`
+            });
+
+            // Test 3: Invalid amount
+            const invalidAmountData = {
+                itemName: 'Lunch',
+                amount: '0',
+                category: 'Food'
+            };
+            const invalidAmountResult = validator.validateForm(invalidAmountData);
+            results.push({
+                test: 'Zero amount should be invalid',
+                passed: invalidAmountResult.isValid === false && invalidAmountResult.errors.amount,
+                details: `Expected: false with amount error, Got: ${invalidAmountResult.isValid}, Error: ${invalidAmountResult.errors.amount || 'none'}`
+            });
+
+            // Test 4: Invalid category
+            const invalidCategoryData = {
+                itemName: 'Lunch',
+                amount: '12.50',
+                category: ''
+            };
+            const invalidCategoryResult = validator.validateForm(invalidCategoryData);
+            results.push({
+                test: 'Empty category should be invalid',
+                passed: invalidCategoryResult.isValid === false && invalidCategoryResult.errors.category,
+                details: `Expected: false with category error, Got: ${invalidCategoryResult.isValid}, Error: ${invalidCategoryResult.errors.category || 'none'}`
+            });
+
+            // Test 5: Individual field validation
+            const itemNameValidation = validator.validateField('itemName', 'Valid Item Name');
+            results.push({
+                test: 'Valid item name field validation',
+                passed: itemNameValidation.isValid === true,
+                details: `Expected: true, Got: ${itemNameValidation.isValid}`
+            });
+
+            // Display results
+            const resultsDiv = document.getElementById('test-results');
+            results.forEach(result => {
+                const div = document.createElement('div');
+                div.className = result.passed ? 'pass' : 'fail';
+                div.innerHTML = `
+                    <strong>${result.passed ? '✓' : '✗'} ${result.test}</strong><br>
+                    ${result.details}
+                `;
+                resultsDiv.appendChild(div);
+            });
+
+            // Summary
+            const passed = results.filter(r => r.passed).length;
+            const total = results.length;
+            const summaryDiv = document.createElement('div');
+            summaryDiv.innerHTML = `<h3>Summary: ${passed}/${total} tests passed</h3>`;
+            resultsDiv.appendChild(summaryDiv);
+        }
+
+        // Run tests when page loads
+        document.addEventListener('DOMContentLoaded', runTests);
+    </script>
+</body>
+</html>

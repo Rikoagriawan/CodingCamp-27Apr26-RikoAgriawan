@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 7 Test - Transaction Display and Management UI</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f9fafb;
+        }
+        .test-info {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .test-info h2 {
+            margin: 0 0 10px 0;
+            color: #1f2937;
+        }
+        .test-info p {
+            margin: 5px 0;
+            color: #6b7280;
+        }
+        .test-controls {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .test-controls button {
+            margin: 5px;
+            padding: 8px 16px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .test-controls button:hover {
+            background: #1d4ed8;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-info">
+        <h2>Task 7 Test: Transaction Display and Management UI</h2>
+        <p><strong>Testing:</strong> UIController class, transaction list rendering, deletion functionality</p>
+        <p><strong>Expected:</strong> Add transactions, see them displayed with delete buttons, test deletion</p>
+        <p><strong>Features:</strong> Responsive design, scrolling, visual feedback, currency formatting</p>
+        <p><strong>Requirements:</strong> 3.1, 3.2, 3.3, 3.4, 3.5, 4.3, 4.4, 4.5, 9.1, 9.5</p>
+    </div>
+
+    <div class="test-controls">
+        <h3>Test Controls</h3>
+        <button onclick="addSampleTransactions()">Add Sample Transactions</button>
+        <button onclick="clearAllTransactions()">Clear All Transactions</button>
+        <button onclick="runAutomatedTests()">Run Automated Tests</button>
+        <div id="testResults" style="margin-top: 15px;"></div>
+    </div>
+
+    <div class="container">
+        <!-- Balance Display Section -->
+        <header class="balance-section">
+            <h1>Expense Tracker</h1>
+            <div class="balance-display">
+                <span class="balance-label">Total Balance:</span>
+                <span class="balance-amount" id="totalBalance">$0.00</span>
+            </div>
+        </header>
+
+        <!-- Input Form Section -->
+        <section class="input-section">
+            <form id="expenseForm" class="expense-form">
+                <div class="form-group">
+                    <label for="itemName">Item Name</label>
+                    <input type="text" id="itemName" name="itemName" required>
+                </div>
+                <div class="form-group">
+                    <label for="amount">Amount</label>
+                    <input type="number" id="amount" name="amount" step="0.01" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" required>
+                        <option value="">Select Category</option>
+                        <option value="Food">Food</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Fun">Fun</option>
+                    </select>
+                </div>
+                <button type="submit" id="submitBtn" disabled>Add Transaction</button>
+            </form>
+        </section>
+
+        <!-- Transaction List Section -->
+        <section class="transaction-section">
+            <h2>Transaction History</h2>
+            <div class="transaction-list" id="transactionList">
+                <!-- Transactions will be dynamically inserted here -->
+            </div>
+        </section>
+
+        <!-- Chart Section -->
+        <section class="chart-section">
+            <h2>Spending Breakdown</h2>
+            <div class="chart-container">
+                <canvas id="expenseChart"></canvas>
+            </div>
+            <div class="chart-empty-state" id="chartEmptyState">
+                <p>No transactions yet. Add some expenses to see your spending breakdown!</p>
+            </div>
+        </section>
+    </div>
+
+    <script src="js/app.js"></script>
+    
+    <script>
+        let appInstance;
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('Task 7 Test Page Loaded');
+            appInstance = new ExpenseTracker();
+            
+            // Verify UIController is available
+            if (typeof UIController !== 'undefined') {
+                console.log('✓ UIController class is available');
+                showTestResult('UIController class loaded successfully', 'success');
+            } else {
+                console.error('✗ UIController class not found');
+                showTestResult('UIController class not found', 'error');
+            }
+        });
+
+        function showTestResult(message, type) {
+            const resultsDiv = document.getElementById('testResults');
+            const className = type === 'success' ? 'ui-feedback-success' : 'ui-feedback-error';
+            resultsDiv.innerHTML += `<div class="ui-feedback ${className} ui-feedback-visible" style="margin: 5px 0;">${message}</div>`;
+        }
+
+        function addSampleTransactions() {
+            const sampleTransactions = [
+                { name: 'Morning Coffee', amount: 4.50, category: 'Food' },
+                { name: 'Bus Ticket', amount: 2.25, category: 'Transport' },
+                { name: 'Movie Ticket', amount: 12.00, category: 'Fun' },
+                { name: 'Lunch', amount: 8.75, category: 'Food' },
+                { name: 'Taxi Ride', amount: 15.50, category: 'Transport' }
+            ];
+
+            sampleTransactions.forEach((transaction, index) => {
+                setTimeout(() => {
+                    const itemNameInput = document.getElementById('itemName');
+                    const amountInput = document.getElementById('amount');
+                    const categorySelect = document.getElementById('category');
+                    const form = document.getElementById('expenseForm');
+
+                    if (itemNameInput && amountInput && categorySelect && form) {
+                        itemNameInput.value = transaction.name;
+                        amountInput.value = transaction.amount;
+                        categorySelect.value = transaction.category;
+
+                        // Trigger form submission
+                        const submitEvent = new Event('submit', { bubbles: true, cancelable: true });
+                        form.dispatchEvent(submitEvent);
+                    }
+                }, index * 300);
+            });
+
+            showTestResult('Adding 5 sample transactions...', 'success');
+        }
+
+        function clearAllTransactions() {
+            if (appInstance) {
+                // Clear from app state
+                appInstance.appState.transactions = [];
+                appInstance.appState.recalculateTotals();
+                
+                // Clear from localStorage
+                localStorage.removeItem('expense-tracker-transactions');
+                
+                // Update display
+                appInstance.updateDisplay();
+                
+                showTestResult('All transactions cleared', 'success');
+            }
+        }
+
+        function runAutomatedTests() {
+            showTestResult('Running automated tests...', 'success');
+            
+            setTimeout(() => {
+                // Test 1: UIController methods exist
+                const requiredMethods = ['renderTransactionList', 'updateBalance', 'formatCurrency', 'escapeHtml'];
+                let methodsExist = true;
+                
+                requiredMethods.forEach(method => {
+                    if (typeof UIController[method] !== 'function') {
+                        methodsExist = false;
+                        showTestResult(`Missing method: ${method}`, 'error');
+                    }
+                });
+                
+                if (methodsExist) {
+                    showTestResult('✓ All required UIController methods exist', 'success');
+                }
+
+                // Test 2: Currency formatting
+                try {
+                    const formatted = UIController.formatCurrency(123.45);
+                    if (formatted === '$123.45') {
+                        showTestResult('✓ Currency formatting works correctly', 'success');
+                    } else {
+                        showTestResult(`✗ Currency formatting failed: ${formatted}`, 'error');
+                    }
+                } catch (error) {
+                    showTestResult(`✗ Currency formatting error: ${error.message}`, 'error');
+                }
+
+                // Test 3: HTML escaping
+                try {
+                    const escaped = UIController.escapeHtml('<script>alert("test")</script>');
+                    if (escaped.includes('&lt;') && escaped.includes('&gt;')) {
+                        showTestResult('✓ HTML escaping works correctly', 'success');
+                    } else {
+                        showTestResult(`✗ HTML escaping failed: ${escaped}`, 'error');
+                    }
+                } catch (error) {
+                    showTestResult(`✗ HTML escaping error: ${error.message}`, 'error');
+                }
+
+                // Test 4: Balance update
+                try {
+                    UIController.updateBalance(456.78);
+                    const balanceElement = document.getElementById('totalBalance');
+                    
+                    if (balanceElement && balanceElement.textContent === '$456.78') {
+                        showTestResult('✓ Balance update works correctly', 'success');
+                    } else {
+                        showTestResult(`✗ Balance update failed: ${balanceElement ? balanceElement.textContent : 'element not found'}`, 'error');
+                    }
+                } catch (error) {
+                    showTestResult(`✗ Balance update error: ${error.message}`, 'error');
+                }
+            }, 500);
+        }
+    </script>
+</body>
+</html>

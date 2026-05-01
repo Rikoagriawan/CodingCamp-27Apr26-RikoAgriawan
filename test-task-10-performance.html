@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 10 - Performance Test (1000+ Transactions)</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .performance-overlay {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 12px;
+            z-index: 10000;
+            max-width: 300px;
+        }
+        
+        .performance-metric {
+            margin: 5px 0;
+        }
+        
+        .performance-good { color: #4ade80; }
+        .performance-warning { color: #fbbf24; }
+        .performance-bad { color: #f87171; }
+        
+        .test-controls {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 10000;
+        }
+        
+        .test-controls button {
+            margin: 5px;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .btn-primary { background: #3b82f6; color: white; }
+        .btn-success { background: #10b981; color: white; }
+        .btn-warning { background: #f59e0b; color: white; }
+        .btn-danger { background: #ef4444; color: white; }
+        
+        .performance-chart {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 10000;
+            width: 300px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Performance Monitoring Overlay -->
+    <div class="performance-overlay" id="performanceOverlay">
+        <h4>Performance Monitor</h4>
+        <div class="performance-metric">
+            <strong>Transactions:</strong> <span id="transactionCount">0</span>
+        </div>
+        <div class="performance-metric">
+            <strong>Render Time:</strong> <span id="renderTime">0ms</span>
+        </div>
+        <div class="performance-metric">
+            <strong>Chart Update:</strong> <span id="chartUpdateTime">0ms</span>
+        </div>
+        <div class="performance-metric">
+            <strong>Memory Usage:</strong> <span id="memoryUsage">Unknown</span>
+        </div>
+        <div class="performance-metric">
+            <strong>FPS:</strong> <span id="fpsCounter">60</span>
+        </div>
+        <div class="performance-metric">
+            <strong>Virtual Scroll:</strong> <span id="virtualScrollStatus">Disabled</span>
+        </div>
+    </div>
+
+    <!-- Performance Chart -->
+    <div class="performance-chart" id="performanceChart">
+        <h4>Performance Trends</h4>
+        <canvas id="perfChart" width="270" height="150"></canvas>
+    </div>
+
+    <!-- Test Controls -->
+    <div class="test-controls">
+        <h4>Performance Tests</h4>
+        <button class="btn-primary" onclick="generateTransactions(100)">100 Transactions</button>
+        <button class="btn-primary" onclick="generateTransactions(500)">500 Transactions</button>
+        <button class="btn-warning" onclick="generateTransactions(1000)">1000 Transactions</button>
+        <button class="btn-danger" onclick="generateTransactions(2000)">2000 Transactions</button>
+        <br>
+        <button class="btn-success" onclick="runPerformanceTest()">Run Full Test</button>
+        <button class="btn-warning" onclick="clearAllTransactions()">Clear All</button>
+        <button onclick="togglePerformanceMonitor()">Toggle Monitor</button>
+    </div>
+
+    <!-- Main Application -->
+    <div class="container">
+        <!-- Balance Display Section -->
+        <header class="balance-section">
+            <h1>Performance Test - Expense Tracker</h1>
+            <div class="balance-display">
+                <span class="balance-label">Total Balance:</span>
+                <span class="balance-amount" id="totalBalance">$0.00</span>
+            </div>
+        </header>
+
+        <!-- Input Form Section -->
+        <section class="input-section">
+            <form id="expenseForm" class="expense-form">
+                <div class="form-group">
+                    <label for="itemName">Item Name</label>
+                    <input type="text" id="itemName" name="itemName" required>
+                </div>
+                <div class="form-group">
+                    <label for="amount">Amount</label>
+                    <input type="number" id="amount" name="amount" step="0.01" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" required>
+                        <option value="">Select Category</option>
+                        <option value="Food">Food</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Fun">Fun</option>
+                    </select>
+                </div>
+                <button type="submit" id="submitBtn" disabled>Add Transaction</button>
+            </form>
+        </section>
+
+        <!-- Transaction List Section -->
+        <section class="transaction-section">
+            <h2>Transaction History</h2>
+            <div class="transaction-list" id="transactionList">
+                <!-- Transactions will be dynamically inserted here -->
+            </div>
+        </section>
+
+        <!-- Chart Section -->
+        <section class="chart-section">
+            <h2>Spending Breakdown</h2>
+            <div class="chart-container">
+                <canvas id="expenseChart"></canvas>
+            </div>
+            <div class="chart-empty-state" id="chartEmptyState">
+                <p>No transactions yet. Add some expenses to see your spending breakdown!</p>
+            </div>
+        </section>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        let performanceMonitor = {
+            enabled: true,
+            renderTimes: [],
+            chartUpdateTimes: [],
+            memoryUsage: [],
+            fpsHistory: [],
+            lastFrameTime: performance.now(),
+            frameCount: 0,
+            perfChart: null
+        };
+
+        let expenseTrackerInstance = null;
+
+        // Initialize performance monitoring
+        document.addEventListener('DOMContentLoaded', () => {
+            // Wait for the main app to initialize
+            setTimeout(() => {
+                expenseTrackerInstance = window.expenseTrackerInstance || new ExpenseTracker();
+                initializePerformanceMonitoring();
+                setupPerformanceChart();
+            }, 1000);
+        });
+
+        function initializePerformanceMonitoring() {
+            // Monitor FPS
+            function updateFPS() {
+                const now = performance.now();
+                const delta = now - performanceMonitor.lastFrameTime;
+                performanceMonitor.lastFrameTime = now;
+                performanceMonitor.frameCount++;
+
+                if (performanceMonitor.frameCount % 60 === 0) {
+                    const fps = Math.round(1000 / delta);
+                    performanceMonitor.fpsHistory.push(fps);
+                    if (performanceMonitor.fpsHistory.length > 100) {
+                        performanceMonitor.fpsHistory.shift();
+                    }
+                    updateFPSDisplay(fps);
+                }
+
+                if (performanceMonitor.enabled) {
+                    requestAnimationFrame(updateFPS);
+                }
+            }
+            updateFPS();
+
+            // Monitor memory usage
+            setInterval(() => {
+                if ('memory' in performance) {
+                    const memory = performance.memory;
+                    const usedMB = Math.round(memory.usedJSHeapSize / 1048576);
+                    performanceMonitor.memoryUsage.push(usedMB);
+                    if (performanceMonitor.memoryUsage.length > 100) {
+                        performanceMonitor.memoryUsage.shift();
+                    }
+                    updateMemoryDisplay(usedMB);
+                }
+            }, 1000);
+
+            console.log('Performance monitoring initialized');
+        }
+
+        function setupPerformanceChart() {
+            const canvas = document.getElementById('perfChart');
+            const ctx = canvas.getContext('2d');
+            
+            performanceMonitor.perfChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Render Time (ms)',
+                        data: [],
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'Chart Update (ms)',
+                        data: [],
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateTransactions(count) {
+            console.log(`Generating ${count} transactions for performance test...`);
+            
+            const startTime = performance.now();
+            const categories = ['Food', 'Transport', 'Fun'];
+            const itemNames = [
+                'Coffee', 'Lunch', 'Dinner', 'Snacks', 'Groceries',
+                'Bus Ticket', 'Taxi', 'Gas', 'Parking', 'Train',
+                'Movie', 'Concert', 'Game', 'Book', 'Hobby'
+            ];
+
+            // Clear existing transactions first
+            if (expenseTrackerInstance && expenseTrackerInstance.appState) {
+                expenseTrackerInstance.appState.transactions = [];
+            }
+
+            // Generate transactions in batches for better performance
+            const batchSize = 50;
+            let generated = 0;
+
+            function generateBatch() {
+                const batchStart = performance.now();
+                
+                for (let i = 0; i < Math.min(batchSize, count - generated); i++) {
+                    const transaction = new Transaction(
+                        itemNames[Math.floor(Math.random() * itemNames.length)] + ` ${generated + i + 1}`,
+                        Math.round((Math.random() * 95 + 5) * 100) / 100, // $5-$100
+                        categories[Math.floor(Math.random() * categories.length)]
+                    );
+                    
+                    if (expenseTrackerInstance && expenseTrackerInstance.appState) {
+                        expenseTrackerInstance.appState.addTransaction(transaction);
+                    }
+                }
+                
+                generated += batchSize;
+                
+                const batchTime = performance.now() - batchStart;
+                console.log(`Generated batch of ${Math.min(batchSize, count - generated + batchSize)} transactions in ${batchTime.toFixed(2)}ms`);
+
+                if (generated < count) {
+                    // Continue with next batch
+                    setTimeout(generateBatch, 10);
+                } else {
+                    // Finished generating, update display
+                    const totalTime = performance.now() - startTime;
+                    console.log(`Generated ${count} transactions in ${totalTime.toFixed(2)}ms`);
+                    
+                    // Update the display
+                    updateDisplayWithPerformanceTracking();
+                }
+            }
+
+            generateBatch();
+        }
+
+        function updateDisplayWithPerformanceTracking() {
+            if (!expenseTrackerInstance) return;
+
+            const transactions = expenseTrackerInstance.appState.getTransactions();
+            
+            // Track render performance
+            const renderStart = performance.now();
+            expenseTrackerInstance.updateTransactionList();
+            const renderEnd = performance.now();
+            const renderTime = renderEnd - renderStart;
+            
+            // Track chart update performance
+            const chartStart = performance.now();
+            expenseTrackerInstance.updateChart();
+            const chartEnd = performance.now();
+            const chartTime = chartEnd - chartStart;
+            
+            // Track balance update
+            expenseTrackerInstance.updateBalance();
+            
+            // Update performance metrics
+            performanceMonitor.renderTimes.push(renderTime);
+            performanceMonitor.chartUpdateTimes.push(chartTime);
+            
+            if (performanceMonitor.renderTimes.length > 50) {
+                performanceMonitor.renderTimes.shift();
+            }
+            if (performanceMonitor.chartUpdateTimes.length > 50) {
+                performanceMonitor.chartUpdateTimes.shift();
+            }
+            
+            // Update displays
+            updatePerformanceDisplay(transactions.length, renderTime, chartTime);
+            updatePerformanceChart();
+            
+            console.log(`Display updated: ${transactions.length} transactions, render: ${renderTime.toFixed(2)}ms, chart: ${chartTime.toFixed(2)}ms`);
+        }
+
+        function updatePerformanceDisplay(transactionCount, renderTime, chartTime) {
+            document.getElementById('transactionCount').textContent = transactionCount;
+            
+            const renderElement = document.getElementById('renderTime');
+            renderElement.textContent = `${renderTime.toFixed(2)}ms`;
+            renderElement.className = renderTime < 50 ? 'performance-good' : renderTime < 100 ? 'performance-warning' : 'performance-bad';
+            
+            const chartElement = document.getElementById('chartUpdateTime');
+            chartElement.textContent = `${chartTime.toFixed(2)}ms`;
+            chartElement.className = chartTime < 20 ? 'performance-good' : chartTime < 50 ? 'performance-warning' : 'performance-bad';
+            
+            // Check if virtual scrolling is enabled
+            const virtualScrollStatus = document.getElementById('virtualScrollStatus');
+            const isVirtualScrollEnabled = transactionCount > 50 && PerformanceOptimizer.virtualScrollConfig?.enabled;
+            virtualScrollStatus.textContent = isVirtualScrollEnabled ? 'Enabled' : 'Disabled';
+            virtualScrollStatus.className = isVirtualScrollEnabled ? 'performance-good' : 'performance-warning';
+        }
+
+        function updateFPSDisplay(fps) {
+            const fpsElement = document.getElementById('fpsCounter');
+            fpsElement.textContent = fps;
+            fpsElement.className = fps >= 55 ? 'performance-good' : fps >= 30 ? 'performance-warning' : 'performance-bad';
+        }
+
+        function updateMemoryDisplay(memoryMB) {
+            const memoryElement = document.getElementById('memoryUsage');
+            memoryElement.textContent = `${memoryMB}MB`;
+            memoryElement.className = memoryMB < 50 ? 'performance-good' : memoryMB < 100 ? 'performance-warning' : 'performance-bad';
+        }
+
+        function updatePerformanceChart() {
+            if (!performanceMonitor.perfChart) return;
+            
+            const chart = performanceMonitor.perfChart;
+            const maxPoints = 20;
+            
+            // Update labels
+            chart.data.labels = performanceMonitor.renderTimes.slice(-maxPoints).map((_, i) => i + 1);
+            
+            // Update render times
+            chart.data.datasets[0].data = performanceMonitor.renderTimes.slice(-maxPoints);
+            
+            // Update chart times
+            chart.data.datasets[1].data = performanceMonitor.chartUpdateTimes.slice(-maxPoints);
+            
+            chart.update('none'); // No animation for performance
+        }
+
+        function runPerformanceTest() {
+            console.log('Running comprehensive performance test...');
+            
+            const testSizes = [100, 500, 1000, 1500, 2000];
+            let currentTest = 0;
+            
+            function runNextTest() {
+                if (currentTest >= testSizes.length) {
+                    console.log('Performance test completed!');
+                    generatePerformanceReport();
+                    return;
+                }
+                
+                const size = testSizes[currentTest];
+                console.log(`Testing with ${size} transactions...`);
+                
+                generateTransactions(size);
+                
+                // Wait for rendering to complete, then move to next test
+                setTimeout(() => {
+                    currentTest++;
+                    runNextTest();
+                }, 2000);
+            }
+            
+            runNextTest();
+        }
+
+        function generatePerformanceReport() {
+            const avgRenderTime = performanceMonitor.renderTimes.reduce((a, b) => a + b, 0) / performanceMonitor.renderTimes.length;
+            const avgChartTime = performanceMonitor.chartUpdateTimes.reduce((a, b) => a + b, 0) / performanceMonitor.chartUpdateTimes.length;
+            const avgFPS = performanceMonitor.fpsHistory.reduce((a, b) => a + b, 0) / performanceMonitor.fpsHistory.length;
+            
+            console.log('=== PERFORMANCE REPORT ===');
+            console.log(`Average Render Time: ${avgRenderTime.toFixed(2)}ms`);
+            console.log(`Average Chart Update: ${avgChartTime.toFixed(2)}ms`);
+            console.log(`Average FPS: ${avgFPS.toFixed(1)}`);
+            console.log(`Max Render Time: ${Math.max(...performanceMonitor.renderTimes).toFixed(2)}ms`);
+            console.log(`Max Chart Time: ${Math.max(...performanceMonitor.chartUpdateTimes).toFixed(2)}ms`);
+            
+            // Performance assessment
+            const isPerformant = avgRenderTime < 100 && avgChartTime < 50 && avgFPS > 30;
+            console.log(`Performance Assessment: ${isPerformant ? '✅ GOOD' : '⚠️ NEEDS OPTIMIZATION'}`);
+            
+            alert(`Performance Test Complete!\n\nAvg Render: ${avgRenderTime.toFixed(2)}ms\nAvg Chart: ${avgChartTime.toFixed(2)}ms\nAvg FPS: ${avgFPS.toFixed(1)}\n\nResult: ${isPerformant ? 'GOOD' : 'NEEDS OPTIMIZATION'}`);
+        }
+
+        function clearAllTransactions() {
+            if (expenseTrackerInstance && expenseTrackerInstance.appState) {
+                expenseTrackerInstance.appState.transactions = [];
+                expenseTrackerInstance.updateDisplay();
+                
+                // Reset performance metrics
+                performanceMonitor.renderTimes = [];
+                performanceMonitor.chartUpdateTimes = [];
+                
+                updatePerformanceDisplay(0, 0, 0);
+                updatePerformanceChart();
+            }
+        }
+
+        function togglePerformanceMonitor() {
+            const overlay = document.getElementById('performanceOverlay');
+            const chart = document.getElementById('performanceChart');
+            
+            performanceMonitor.enabled = !performanceMonitor.enabled;
+            
+            overlay.style.display = performanceMonitor.enabled ? 'block' : 'none';
+            chart.style.display = performanceMonitor.enabled ? 'block' : 'none';
+        }
+
+        // Keyboard shortcuts for testing
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                switch(e.key) {
+                    case '1':
+                        e.preventDefault();
+                        generateTransactions(100);
+                        break;
+                    case '2':
+                        e.preventDefault();
+                        generateTransactions(500);
+                        break;
+                    case '3':
+                        e.preventDefault();
+                        generateTransactions(1000);
+                        break;
+                    case '4':
+                        e.preventDefault();
+                        generateTransactions(2000);
+                        break;
+                    case 'r':
+                        e.preventDefault();
+                        runPerformanceTest();
+                        break;
+                    case 'c':
+                        e.preventDefault();
+                        clearAllTransactions();
+                        break;
+                }
+            }
+        });
+    </script>
+</body>
+</html>

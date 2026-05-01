@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 7.2 Test - Transaction List Scrolling</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .test-info {
+            background: #f0f9ff;
+            border: 1px solid #0ea5e9;
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1rem 0;
+            font-size: 0.9rem;
+        }
+        .test-actions {
+            display: flex;
+            gap: 1rem;
+            margin: 1rem 0;
+            flex-wrap: wrap;
+        }
+        .test-btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .test-btn:hover {
+            background: #1d4ed8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="test-info">
+            <h3>Task 7.2 Test: Transaction List Scrolling and Responsive Behavior</h3>
+            <p><strong>Testing:</strong></p>
+            <ul>
+                <li>Scrollable container for transaction overflow (Requirement 3.5)</li>
+                <li>Responsive transaction display across screen sizes (Requirement 9.1)</li>
+                <li>Smooth UI transitions and visual feedback (Requirement 9.5)</li>
+            </ul>
+            <p><strong>Instructions:</strong> Use the buttons below to add multiple transactions and test scrolling behavior. Resize the window to test responsive design.</p>
+        </div>
+
+        <div class="test-actions">
+            <button class="test-btn" onclick="addTestTransactions(5)">Add 5 Transactions</button>
+            <button class="test-btn" onclick="addTestTransactions(10)">Add 10 Transactions</button>
+            <button class="test-btn" onclick="clearAllTransactions()">Clear All</button>
+            <button class="test-btn" onclick="testResponsive()">Test Responsive</button>
+        </div>
+
+        <!-- Balance Display Section -->
+        <header class="balance-section">
+            <h1>Expense Tracker</h1>
+            <div class="balance-display">
+                <span class="balance-label">Total Balance:</span>
+                <span class="balance-amount" id="totalBalance">$0.00</span>
+            </div>
+        </header>
+
+        <!-- Input Form Section -->
+        <section class="input-section">
+            <form id="expenseForm" class="expense-form">
+                <div class="form-group">
+                    <label for="itemName">Item Name</label>
+                    <input type="text" id="itemName" name="itemName" required>
+                </div>
+                <div class="form-group">
+                    <label for="amount">Amount</label>
+                    <input type="number" id="amount" name="amount" step="0.01" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" required>
+                        <option value="">Select Category</option>
+                        <option value="Food">Food</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Fun">Fun</option>
+                    </select>
+                </div>
+                <button type="submit" id="submitBtn" disabled>Add Transaction</button>
+            </form>
+        </section>
+
+        <!-- Transaction List Section -->
+        <section class="transaction-section">
+            <h2>Transaction History</h2>
+            <div class="transaction-list" id="transactionList">
+                <!-- Transactions will be dynamically inserted here -->
+            </div>
+        </section>
+
+        <!-- Chart Section -->
+        <section class="chart-section">
+            <h2>Spending Breakdown</h2>
+            <div class="chart-container">
+                <canvas id="expenseChart"></canvas>
+            </div>
+            <div class="chart-empty-state" id="chartEmptyState">
+                <p>No transactions yet. Add some expenses to see your spending breakdown!</p>
+            </div>
+        </section>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Test functions
+        let testTransactionCounter = 1;
+        
+        function addTestTransactions(count) {
+            const categories = ['Food', 'Transport', 'Fun'];
+            const items = [
+                'Coffee', 'Lunch', 'Dinner', 'Snack', 'Groceries',
+                'Bus Ticket', 'Taxi', 'Gas', 'Parking', 'Train',
+                'Movie', 'Concert', 'Game', 'Book', 'Hobby'
+            ];
+            
+            for (let i = 0; i < count; i++) {
+                const category = categories[Math.floor(Math.random() * categories.length)];
+                const item = items[Math.floor(Math.random() * items.length)];
+                const amount = (Math.random() * 50 + 5).toFixed(2);
+                
+                // Fill form
+                document.getElementById('itemName').value = `${item} ${testTransactionCounter}`;
+                document.getElementById('amount').value = amount;
+                document.getElementById('category').value = category;
+                
+                // Submit form
+                const form = document.getElementById('expenseForm');
+                const event = new Event('submit', { bubbles: true, cancelable: true });
+                form.dispatchEvent(event);
+                
+                testTransactionCounter++;
+            }
+        }
+        
+        function clearAllTransactions() {
+            if (confirm('Clear all transactions?')) {
+                localStorage.removeItem('expense-tracker-transactions');
+                location.reload();
+            }
+        }
+        
+        function testResponsive() {
+            alert('Resize your browser window to test responsive behavior:\n\n' +
+                  '• Desktop (>1024px): Side-by-side layout\n' +
+                  '• Tablet (768-1024px): Stacked layout\n' +
+                  '• Mobile (<768px): Compact layout with smaller touch targets\n\n' +
+                  'Check transaction list scrolling at different screen sizes.');
+        }
+        
+        // Add some initial test data
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                if (document.querySelectorAll('.transaction-item').length === 0) {
+                    addTestTransactions(3);
+                }
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

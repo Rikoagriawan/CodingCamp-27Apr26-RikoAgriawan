@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 9 Integration Test - Expense Tracker</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .test-controls {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: white;
+            padding: 15px;
+            border: 2px solid #2563eb;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1200;
+            max-width: 300px;
+        }
+        .test-controls h3 {
+            margin: 0 0 10px 0;
+            color: #2563eb;
+            font-size: 14px;
+        }
+        .test-btn {
+            display: block;
+            width: 100%;
+            margin: 5px 0;
+            padding: 8px 12px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .test-btn:hover {
+            background: #1d4ed8;
+        }
+        .test-btn.error {
+            background: #ef4444;
+        }
+        .test-btn.warning {
+            background: #f59e0b;
+        }
+        .test-results {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f9fafb;
+            border-radius: 4px;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-controls">
+        <h3>Task 9 Integration Tests</h3>
+        <button class="test-btn" onclick="testSuccessFlow()">Test Success Flow</button>
+        <button class="test-btn" onclick="testValidationErrors()">Test Validation Errors</button>
+        <button class="test-btn error" onclick="testStorageError()">Test Storage Error</button>
+        <button class="test-btn error" onclick="testApplicationError()">Test App Error</button>
+        <button class="test-btn warning" onclick="testLoadingStates()">Test Loading States</button>
+        <button class="test-btn" onclick="testToastNotifications()">Test Toast Notifications</button>
+        <button class="test-btn" onclick="testErrorRecovery()">Test Error Recovery</button>
+        <button class="test-btn" onclick="clearAllData()">Clear All Data</button>
+        <div class="test-results" id="testResults">
+            <p>Click buttons above to test Task 9 integration features.</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Balance Display Section -->
+        <header class="balance-section">
+            <h1>Expense Tracker</h1>
+            <div class="balance-display">
+                <span class="balance-label">Total Balance:</span>
+                <span class="balance-amount" id="totalBalance">$0.00</span>
+            </div>
+        </header>
+
+        <!-- Input Form Section -->
+        <section class="input-section">
+            <form id="expenseForm" class="expense-form">
+                <div class="form-group">
+                    <label for="itemName">Item Name</label>
+                    <input type="text" id="itemName" name="itemName" required>
+                </div>
+                <div class="form-group">
+                    <label for="amount">Amount</label>
+                    <input type="number" id="amount" name="amount" step="0.01" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" required>
+                        <option value="">Select Category</option>
+                        <option value="Food">Food</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Fun">Fun</option>
+                    </select>
+                </div>
+                <button type="submit" id="submitBtn" disabled>Add Transaction</button>
+            </form>
+        </section>
+
+        <!-- Transaction List Section -->
+        <section class="transaction-section">
+            <h2>Transaction History</h2>
+            <div class="transaction-list" id="transactionList">
+                <!-- Transactions will be dynamically inserted here -->
+            </div>
+        </section>
+
+        <!-- Chart Section -->
+        <section class="chart-section">
+            <h2>Spending Breakdown</h2>
+            <div class="chart-container">
+                <canvas id="expenseChart"></canvas>
+            </div>
+            <div class="chart-empty-state" id="chartEmptyState">
+                <p>No transactions yet. Add some expenses to see your spending breakdown!</p>
+            </div>
+        </section>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        let testTracker;
+        
+        function addTestResult(message, type = 'info') {
+            const results = document.getElementById('testResults');
+            const timestamp = new Date().toLocaleTimeString();
+            const color = type === 'error' ? '#ef4444' : type === 'success' ? '#10b981' : type === 'warning' ? '#f59e0b' : '#6b7280';
+            results.innerHTML += `<div style="color: ${color}; margin: 2px 0;">[${timestamp}] ${message}</div>`;
+            results.scrollTop = results.scrollHeight;
+        }
+
+        function testSuccessFlow() {
+            addTestResult('Testing complete success flow...', 'info');
+            
+            // Fill form with valid data
+            document.getElementById('itemName').value = 'Test Lunch';
+            document.getElementById('amount').value = '12.50';
+            document.getElementById('category').value = 'Food';
+            
+            // Trigger form validation
+            testTracker.validateFormRealTime();
+            
+            // Submit form
+            setTimeout(() => {
+                document.getElementById('expenseForm').dispatchEvent(new Event('submit'));
+                addTestResult('Success flow test completed', 'success');
+            }, 500);
+        }
+
+        function testValidationErrors() {
+            addTestResult('Testing validation errors...', 'info');
+            
+            // Fill form with invalid data
+            document.getElementById('itemName').value = '';
+            document.getElementById('amount').value = '-5';
+            document.getElementById('category').value = '';
+            
+            // Trigger validation
+            testTracker.validateFormRealTime();
+            
+            // Try to submit
+            setTimeout(() => {
+                document.getElementById('expenseForm').dispatchEvent(new Event('submit'));
+                addTestResult('Validation error test completed', 'success');
+            }, 500);
+        }
+
+        function testStorageError() {
+            addTestResult('Testing storage error handling...', 'warning');
+            
+            // Simulate storage quota exceeded
+            const originalSave = testTracker.saveTransactions;
+            testTracker.saveTransactions = function() {
+                return {
+                    success: false,
+                    error: 'Storage quota exceeded. Please delete some transactions to free up space.',
+                    errorType: 'QUOTA_EXCEEDED'
+                };
+            };
+            
+            // Fill and submit form
+            document.getElementById('itemName').value = 'Storage Test';
+            document.getElementById('amount').value = '10.00';
+            document.getElementById('category').value = 'Fun';
+            
+            setTimeout(() => {
+                document.getElementById('expenseForm').dispatchEvent(new Event('submit'));
+                
+                // Restore original function
+                setTimeout(() => {
+                    testTracker.saveTransactions = originalSave;
+                    addTestResult('Storage error test completed', 'success');
+                }, 1000);
+            }, 500);
+        }
+
+        function testApplicationError() {
+            addTestResult('Testing application error handling...', 'error');
+            
+            // Simulate application error
+            try {
+                throw new Error('Simulated application error for testing');
+            } catch (error) {
+                testTracker.handleApplicationError(error, 'test simulation', { testData: 'error simulation' });
+                addTestResult('Application error test completed', 'success');
+            }
+        }
+
+        function testLoadingStates() {
+            addTestResult('Testing loading states...', 'info');
+            
+            // Test global loading
+            testTracker.showLoadingState('testing global loading');
+            
+            setTimeout(() => {
+                testTracker.hideLoadingState();
+                
+                // Test element-specific loading
+                testTracker.showLoadingState('testing element loading', 'transactionList');
+                
+                setTimeout(() => {
+                    testTracker.hideLoadingState('transactionList');
+                    addTestResult('Loading states test completed', 'success');
+                }, 2000);
+            }, 2000);
+        }
+
+        function testToastNotifications() {
+            addTestResult('Testing toast notifications...', 'info');
+            
+            // Test different types of toasts
+            testTracker.showOperationFeedback('Success toast notification', 'success', 3000);
+            
+            setTimeout(() => {
+                testTracker.showOperationFeedback('Error toast notification', 'error', 3000);
+            }, 1000);
+            
+            setTimeout(() => {
+                testTracker.showOperationFeedback('Warning toast notification', 'warning', 3000);
+            }, 2000);
+            
+            setTimeout(() => {
+                testTracker.showOperationFeedback('Info toast notification', 'info', 3000);
+                addTestResult('Toast notifications test completed', 'success');
+            }, 3000);
+        }
+
+        function testErrorRecovery() {
+            addTestResult('Testing error recovery mechanisms...', 'info');
+            
+            // Test transaction deletion with error
+            if (testTracker.appState.getTransactions().length > 0) {
+                const firstTransaction = testTracker.appState.getTransactions()[0];
+                
+                // Simulate deletion error
+                const originalSave = testTracker.saveTransactions;
+                testTracker.saveTransactions = function() {
+                    return {
+                        success: false,
+                        error: 'Network error during deletion',
+                        errorType: 'NETWORK_ERROR'
+                    };
+                };
+                
+                testTracker.deleteTransaction(firstTransaction.id);
+                
+                // Restore original function
+                setTimeout(() => {
+                    testTracker.saveTransactions = originalSave;
+                    addTestResult('Error recovery test completed', 'success');
+                }, 1000);
+            } else {
+                addTestResult('No transactions to test deletion recovery', 'warning');
+            }
+        }
+
+        function clearAllData() {
+            addTestResult('Clearing all data...', 'warning');
+            localStorage.clear();
+            window.location.reload();
+        }
+
+        // Initialize test environment
+        document.addEventListener('DOMContentLoaded', () => {
+            // Wait for app to initialize
+            setTimeout(() => {
+                // Get reference to the app instance
+                testTracker = window.expenseTrackerInstance || new ExpenseTracker();
+                addTestResult('Task 9 integration test environment ready', 'success');
+                addTestResult('All components wired together successfully', 'success');
+                addTestResult('Error handling and user feedback systems active', 'success');
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

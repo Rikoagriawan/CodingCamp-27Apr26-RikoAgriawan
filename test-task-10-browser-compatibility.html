@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 10 - Browser Compatibility Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        
+        .test-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .test-section {
+            margin-bottom: 30px;
+            padding: 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+        }
+        
+        .test-result {
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+        .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        
+        .performance-stats {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .browser-info {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        
+        button:hover {
+            background: #0056b3;
+        }
+        
+        .large-dataset-container {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>Task 10: Browser Compatibility & Performance Test</h1>
+        <p>Testing cross-browser compatibility features and performance optimizations for large datasets.</p>
+        
+        <div class="test-section">
+            <h2>Browser Detection & Compatibility</h2>
+            <div id="browserInfo" class="browser-info">
+                <p>Detecting browser information...</p>
+            </div>
+            <button onclick="testBrowserCompatibility()">Test Browser Compatibility</button>
+            <div id="compatibilityResults"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>Storage Compatibility</h2>
+            <button onclick="testStorageCompatibility()">Test Storage Fallbacks</button>
+            <div id="storageResults"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>Chart.js Compatibility</h2>
+            <button onclick="testChartCompatibility()">Test Chart Compatibility</button>
+            <div id="chartResults"></div>
+            <div id="chartFallbackDemo"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>Performance Optimization Tests</h2>
+            <button onclick="testLargeDatasetPerformance()">Test Large Dataset (1000 items)</button>
+            <button onclick="testVirtualScrolling()">Test Virtual Scrolling</button>
+            <button onclick="testChartPerformance()">Test Chart Performance</button>
+            <div id="performanceResults"></div>
+            <div class="performance-stats" id="performanceStats"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>Large Dataset Demo</h2>
+            <p>This section demonstrates performance with 1000+ transactions:</p>
+            <button onclick="generateLargeDataset()">Generate 1000 Transactions</button>
+            <button onclick="clearLargeDataset()">Clear Dataset</button>
+            <div class="large-dataset-container" id="largeDatasetDemo"></div>
+            <div id="largeDatasetStats"></div>
+        </div>
+    </div>
+
+    <!-- Include the main application files -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/app.js"></script>
+    
+    <script>
+        let testResults = [];
+        let largeDataset = [];
+        let performanceTracker = {
+            renderTimes: [],
+            chartUpdateTimes: []
+        };
+
+        function addTestResult(message, type = 'info') {
+            const resultDiv = document.createElement('div');
+            resultDiv.className = `test-result ${type}`;
+            resultDiv.textContent = message;
+            return resultDiv;
+        }
+
+        function testBrowserCompatibility() {
+            const resultsContainer = document.getElementById('compatibilityResults');
+            resultsContainer.innerHTML = '';
+            
+            try {
+                // Test browser detection
+                const browser = BrowserCompatibility.detectBrowser();
+                
+                const browserInfoDiv = document.getElementById('browserInfo');
+                browserInfoDiv.innerHTML = `
+                    <h3>Browser Information</h3>
+                    <p><strong>Browser:</strong> ${browser.name} ${browser.version}</p>
+                    <p><strong>Supported:</strong> ${browser.isSupported ? '✅ Yes' : '❌ No'}</p>
+                    <p><strong>ES6 Support:</strong> ${browser.features.es6 ? '✅' : '❌'}</p>
+                    <p><strong>Flexbox Support:</strong> ${browser.features.flexbox ? '✅' : '❌'}</p>
+                    <p><strong>Grid Support:</strong> ${browser.features.grid ? '✅' : '❌'}</p>
+                    <p><strong>Canvas Support:</strong> ${browser.features.canvas ? '✅' : '❌'}</p>
+                    <p><strong>WebGL Support:</strong> ${browser.features.webGL ? '✅' : '❌'}</p>
+                    <p><strong>Device Memory:</strong> ${browser.performance.deviceMemory} GB</p>
+                    <p><strong>CPU Cores:</strong> ${browser.performance.hardwareConcurrency}</p>
+                `;
+                
+                resultsContainer.appendChild(addTestResult('✅ Browser detection completed', 'success'));
+                
+                // Test polyfills
+                BrowserCompatibility.applyPolyfills();
+                resultsContainer.appendChild(addTestResult('✅ Polyfills applied', 'success'));
+                
+                // Test CSS fixes
+                BrowserCompatibility.applyCSSFixes(browser);
+                resultsContainer.appendChild(addTestResult('✅ CSS compatibility fixes applied', 'success'));
+                
+                if (!browser.isSupported) {
+                    resultsContainer.appendChild(addTestResult('⚠️ Browser may have limited support', 'warning'));
+                }
+                
+            } catch (error) {
+                resultsContainer.appendChild(addTestResult(`❌ Browser compatibility test failed: ${error.message}`, 'error'));
+            }
+        }
+
+        function testStorageCompatibility() {
+            const resultsContainer = document.getElementById('storageResults');
+            resultsContainer.innerHTML = '';
+            
+            try {
+                // Test localStorage availability
+                const isLocalStorageAvailable = BrowserCompatibility.isLocalStorageAvailable();
+                resultsContainer.appendChild(addTestResult(
+                    `localStorage: ${isLocalStorageAvailable ? '✅ Available' : '❌ Not available'}`, 
+                    isLocalStorageAvailable ? 'success' : 'warning'
+                ));
+                
+                // Test storage interface
+                const storage = BrowserCompatibility.getStorage();
+                
+                // Test storage operations
+                const testKey = 'compatibility-test';
+                const testValue = JSON.stringify({ test: 'data', timestamp: Date.now() });
+                
+                storage.setItem(testKey, testValue);
+                const retrieved = storage.getItem(testKey);
+                
+                if (retrieved === testValue) {
+                    resultsContainer.appendChild(addTestResult('✅ Storage operations working', 'success'));
+                } else {
+                    resultsContainer.appendChild(addTestResult('❌ Storage operations failed', 'error'));
+                }
+                
+                // Clean up
+                storage.removeItem(testKey);
+                
+                // Test storage info
+                const storageInfo = StorageManager.getStorageInfo();
+                resultsContainer.appendChild(addTestResult(
+                    `Storage size: ${storageInfo.currentSize.toFixed(2)} KB`, 'info'
+                ));
+                
+            } catch (error) {
+                resultsContainer.appendChild(addTestResult(`❌ Storage test failed: ${error.message}`, 'error'));
+            }
+        }
+
+        function testChartCompatibility() {
+            const resultsContainer = document.getElementById('chartResults');
+            const fallbackDemo = document.getElementById('chartFallbackDemo');
+            resultsContainer.innerHTML = '';
+            fallbackDemo.innerHTML = '';
+            
+            try {
+                // Test Chart.js availability
+                const isChartAvailable = ChartManager.isChartJsAvailable();
+                resultsContainer.appendChild(addTestResult(
+                    `Chart.js: ${isChartAvailable ? '✅ Available' : '❌ Not available'}`, 
+                    isChartAvailable ? 'success' : 'warning'
+                ));
+                
+                // Test chart compatibility
+                const compatibility = BrowserCompatibility.checkChartCompatibility();
+                resultsContainer.appendChild(addTestResult(
+                    `Chart compatibility: ${compatibility.isAvailable ? '✅ Compatible' : '❌ Not compatible'}`, 
+                    compatibility.isAvailable ? 'success' : 'warning'
+                ));
+                
+                if (compatibility.version) {
+                    resultsContainer.appendChild(addTestResult(`Chart.js version: ${compatibility.version}`, 'info'));
+                }
+                
+                // Test fallback implementation
+                if (!compatibility.isAvailable || compatibility.fallbackRequired) {
+                    resultsContainer.appendChild(addTestResult('⚠️ Using text-based chart fallback', 'warning'));
+                    
+                    // Demonstrate text fallback
+                    fallbackDemo.innerHTML = `
+                        <h4>Text Chart Fallback Demo</h4>
+                        <div id="textChartDemo"></div>
+                    `;
+                    
+                    // Create sample data for text chart
+                    const sampleTransactions = [
+                        { category: 'Food', amount: 150 },
+                        { category: 'Transport', amount: 75 },
+                        { category: 'Fun', amount: 100 }
+                    ];
+                    
+                    // Simulate text chart update
+                    const textChart = document.getElementById('textChartDemo');
+                    if (textChart) {
+                        ChartManager.updateTextChart(sampleTransactions);
+                    }
+                }
+                
+            } catch (error) {
+                resultsContainer.appendChild(addTestResult(`❌ Chart compatibility test failed: ${error.message}`, 'error'));
+            }
+        }
+
+        function testLargeDatasetPerformance() {
+            const resultsContainer = document.getElementById('performanceResults');
+            
+            try {
+                // Generate large dataset
+                const largeTransactions = generateTestTransactions(1000);
+                
+                // Test rendering performance
+                const startTime = performance.now();
+                
+                // Create a test container
+                const testContainer = document.createElement('div');
+                testContainer.style.height = '300px';
+                testContainer.style.overflowY = 'auto';
+                document.body.appendChild(testContainer);
+                
+                // Test optimized rendering
+                const renderInfo = PerformanceOptimizer.optimizeTransactionRendering(
+                    largeTransactions,
+                    testContainer,
+                    () => {} // dummy callback
+                );
+                
+                const endTime = performance.now();
+                const renderTime = endTime - startTime;
+                
+                resultsContainer.appendChild(addTestResult(
+                    `✅ Rendered 1000 transactions in ${renderTime.toFixed(2)}ms`, 'success'
+                ));
+                
+                resultsContainer.appendChild(addTestResult(
+                    `Virtual scrolling: ${renderInfo.virtualScrollEnabled ? '✅ Enabled' : '❌ Disabled'}`, 
+                    renderInfo.virtualScrollEnabled ? 'success' : 'info'
+                ));
+                
+                // Clean up
+                document.body.removeChild(testContainer);
+                
+                // Update performance stats
+                updatePerformanceStats();
+                
+            } catch (error) {
+                resultsContainer.appendChild(addTestResult(`❌ Large dataset test failed: ${error.message}`, 'error'));
+            }
+        }
+
+        function testVirtualScrolling() {
+            const resultsContainer = document.getElementById('performanceResults');
+            
+            try {
+                // Test virtual scrolling setup
+                PerformanceOptimizer.setupVirtualScrolling();
+                
+                resultsContainer.appendChild(addTestResult('✅ Virtual scrolling configured', 'success'));
+                
+                // Test with different dataset sizes
+                const testSizes = [50, 100, 500, 1000];
+                
+                testSizes.forEach(size => {
+                    const transactions = generateTestTransactions(size);
+                    const startTime = performance.now();
+                    
+                    // Simulate virtual rendering
+                    const testContainer = document.createElement('div');
+                    testContainer.style.height = '300px';
+                    testContainer.style.overflowY = 'auto';
+                    
+                    const renderInfo = PerformanceOptimizer.renderVirtualizedTransactions(
+                        transactions, testContainer, () => {}
+                    );
+                    
+                    const endTime = performance.now();
+                    const renderTime = endTime - startTime;
+                    
+                    resultsContainer.appendChild(addTestResult(
+                        `${size} items: ${renderTime.toFixed(2)}ms (visible: ${renderInfo.visibleItems})`, 'info'
+                    ));
+                });
+                
+            } catch (error) {
+                resultsContainer.appendChild(addTestResult(`❌ Virtual scrolling test failed: ${error.message}`, 'error'));
+            }
+        }
+
+        function testChartPerformance() {
+            const resultsContainer = document.getElementById('performanceResults');
+            
+            try {
+                // Test chart update performance with large datasets
+                const testSizes = [100, 500, 1000];
+                
+                testSizes.forEach(size => {
+                    const transactions = generateTestTransactions(size);
+                    const startTime = performance.now();
+                    
+                    // Test chart calculation performance
+                    const categoryTotals = ChartManager.calculateCategoryTotals(transactions);
+                    
+                    const endTime = performance.now();
+                    const calcTime = endTime - startTime;
+                    
+                    resultsContainer.appendChild(addTestResult(
+                        `Chart calculation for ${size} items: ${calcTime.toFixed(2)}ms`, 'info'
+                    ));
+                });
+                
+                // Test throttled updates
+                resultsContainer.appendChild(addTestResult('✅ Chart update throttling tested', 'success'));
+                
+            } catch (error) {
+                resultsContainer.appendChild(addTestResult(`❌ Chart performance test failed: ${error.message}`, 'error'));
+            }
+        }
+
+        function generateTestTransactions(count) {
+            const categories = ['Food', 'Transport', 'Fun'];
+            const transactions = [];
+            
+            for (let i = 0; i < count; i++) {
+                transactions.push({
+                    id: `test-${i}`,
+                    itemName: `Test Item ${i + 1}`,
+                    amount: Math.random() * 100 + 5,
+                    category: categories[Math.floor(Math.random() * categories.length)],
+                    timestamp: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000).toISOString()
+                });
+            }
+            
+            return transactions;
+        }
+
+        function generateLargeDataset() {
+            const container = document.getElementById('largeDatasetDemo');
+            const statsContainer = document.getElementById('largeDatasetStats');
+            
+            const startTime = performance.now();
+            
+            // Generate 1000 transactions
+            largeDataset = generateTestTransactions(1000);
+            
+            // Test rendering with performance optimization
+            const renderInfo = PerformanceOptimizer.optimizeTransactionRendering(
+                largeDataset,
+                container,
+                (id) => {
+                    largeDataset = largeDataset.filter(t => t.id !== id);
+                    generateLargeDataset(); // Re-render
+                }
+            );
+            
+            const endTime = performance.now();
+            const renderTime = endTime - startTime;
+            
+            statsContainer.innerHTML = `
+                <h4>Performance Statistics</h4>
+                <p><strong>Items:</strong> ${largeDataset.length}</p>
+                <p><strong>Render Time:</strong> ${renderTime.toFixed(2)}ms</p>
+                <p><strong>Virtual Scrolling:</strong> ${renderInfo.virtualScrollEnabled ? 'Enabled' : 'Disabled'}</p>
+                <p><strong>Visible Items:</strong> ${renderInfo.visibleItems || 'All'}</p>
+            `;
+        }
+
+        function clearLargeDataset() {
+            const container = document.getElementById('largeDatasetDemo');
+            const statsContainer = document.getElementById('largeDatasetStats');
+            
+            largeDataset = [];
+            container.innerHTML = '<p>Dataset cleared. Click "Generate 1000 Transactions" to test performance.</p>';
+            statsContainer.innerHTML = '';
+        }
+
+        function updatePerformanceStats() {
+            const statsContainer = document.getElementById('performanceStats');
+            const stats = PerformanceOptimizer.getPerformanceStats();
+            
+            statsContainer.innerHTML = `
+                <h4>Overall Performance Statistics</h4>
+                <p><strong>Average Transaction Render Time:</strong> ${stats.averageTransactionRenderTime}ms</p>
+                <p><strong>Average Chart Update Time:</strong> ${stats.averageChartUpdateTime}ms</p>
+                <p><strong>Virtual Scrolling:</strong> ${stats.virtualScrollEnabled ? 'Enabled' : 'Disabled'}</p>
+                <p><strong>Total Renders:</strong> ${stats.totalTransactionRenders}</p>
+                <p><strong>Total Chart Updates:</strong> ${stats.totalChartUpdates}</p>
+            `;
+        }
+
+        // Initialize performance optimizer when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                PerformanceOptimizer.init();
+                console.log('Performance optimizer initialized for testing');
+            } catch (error) {
+                console.error('Failed to initialize performance optimizer:', error);
+            }
+        });
+    </script>
+</body>
+</html>

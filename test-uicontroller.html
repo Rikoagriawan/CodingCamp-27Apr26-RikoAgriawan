@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UIController Test</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="container">
+        <header class="balance-section">
+            <h1>Expense Tracker</h1>
+            <div class="balance-display">
+                <span class="balance-label">Total Balance:</span>
+                <span class="balance-amount" id="totalBalance">$0.00</span>
+            </div>
+        </header>
+
+        <section class="transaction-section">
+            <h2>Transaction History</h2>
+            <div class="transaction-list" id="transactionList">
+                <!-- Transactions will be dynamically inserted here -->
+            </div>
+        </section>
+    </div>
+
+    <script src="js/app.js"></script>
+    
+    <script>
+        // Test UIController functionality
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('Testing UIController...');
+            
+            // Test 1: Check if UIController exists
+            if (typeof UIController !== 'undefined') {
+                console.log('✓ UIController class exists');
+            } else {
+                console.error('✗ UIController class not found');
+                return;
+            }
+            
+            // Test 2: Test currency formatting
+            try {
+                const formatted = UIController.formatCurrency(123.45);
+                console.log('✓ Currency formatting:', formatted);
+            } catch (error) {
+                console.error('✗ Currency formatting failed:', error);
+            }
+            
+            // Test 3: Test HTML escaping
+            try {
+                const escaped = UIController.escapeHtml('<script>alert("test")</script>');
+                console.log('✓ HTML escaping:', escaped);
+            } catch (error) {
+                console.error('✗ HTML escaping failed:', error);
+            }
+            
+            // Test 4: Test balance update
+            try {
+                UIController.updateBalance(456.78);
+                const balanceElement = document.getElementById('totalBalance');
+                console.log('✓ Balance updated to:', balanceElement.textContent);
+            } catch (error) {
+                console.error('✗ Balance update failed:', error);
+            }
+            
+            // Test 5: Test transaction list rendering
+            try {
+                const mockTransactions = [
+                    {
+                        id: 'test1',
+                        itemName: 'Test Coffee',
+                        amount: 4.50,
+                        category: 'Food',
+                        timestamp: new Date().toISOString()
+                    }
+                ];
+                
+                UIController.renderTransactionList(mockTransactions, (id) => {
+                    console.log('Delete callback called for:', id);
+                });
+                
+                const transactionList = document.getElementById('transactionList');
+                const items = transactionList.querySelectorAll('.transaction-item');
+                console.log('✓ Transaction list rendered with', items.length, 'items');
+            } catch (error) {
+                console.error('✗ Transaction list rendering failed:', error);
+            }
+            
+            console.log('UIController tests completed!');
+        });
+    </script>
+</body>
+</html>

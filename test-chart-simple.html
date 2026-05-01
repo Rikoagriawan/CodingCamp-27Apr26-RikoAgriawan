@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Chart Test</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <h1>Chart.js Test</h1>
+    <div style="width: 400px; height: 400px; margin: 20px auto;">
+        <canvas id="testChart"></canvas>
+    </div>
+    
+    <script>
+        // Simple test to verify Chart.js works
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Testing Chart.js availability...');
+            
+            if (typeof Chart !== 'undefined') {
+                console.log('✅ Chart.js is available');
+                
+                const ctx = document.getElementById('testChart').getContext('2d');
+                const chart = new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['Food', 'Transport', 'Fun'],
+                        datasets: [{
+                            data: [30, 20, 50],
+                            backgroundColor: ['#ef4444', '#3b82f6', '#10b981']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true
+                    }
+                });
+                
+                console.log('✅ Chart created successfully');
+                console.log('Chart instance:', chart);
+            } else {
+                console.log('❌ Chart.js not available');
+            }
+        });
+    </script>
+</body>
+</html>

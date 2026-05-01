@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 8 - Chart Integration Test</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .test-section {
+            background: white;
+            padding: 2rem;
+            margin: 1rem 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-controls {
+            display: flex;
+            gap: 1rem;
+            margin: 1rem 0;
+            flex-wrap: wrap;
+        }
+        .test-controls button {
+            padding: 0.5rem 1rem;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .test-controls button:hover {
+            background: #1d4ed8;
+        }
+        .test-results {
+            background: #f9fafb;
+            padding: 1rem;
+            border-radius: 4px;
+            margin: 1rem 0;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+        .success { color: #10b981; }
+        .error { color: #ef4444; }
+        .info { color: #2563eb; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="balance-section">
+            <h1>Task 8 - Chart Integration Test</h1>
+            <div class="balance-display">
+                <span class="balance-label">Total Balance:</span>
+                <span class="balance-amount" id="totalBalance">$0.00</span>
+            </div>
+        </header>
+
+        <section class="test-section">
+            <h2>Chart Integration Tests</h2>
+            <div class="test-controls">
+                <button onclick="testChartInitialization()">Test Chart Init</button>
+                <button onclick="testEmptyState()">Test Empty State</button>
+                <button onclick="testWithSampleData()">Test Sample Data</button>
+                <button onclick="testCategoryCalculation()">Test Category Calc</button>
+                <button onclick="testChartUpdate()">Test Chart Update</button>
+                <button onclick="testErrorHandling()">Test Error Handling</button>
+                <button onclick="clearResults()">Clear Results</button>
+            </div>
+            <div class="test-results" id="testResults">
+                <div>Ready to run tests...</div>
+            </div>
+        </section>
+
+        <section class="chart-section">
+            <h2>Spending Breakdown</h2>
+            <div class="chart-container">
+                <canvas id="expenseChart"></canvas>
+            </div>
+            <div class="chart-empty-state" id="chartEmptyState">
+                <p>No transactions yet. Add some expenses to see your spending breakdown!</p>
+            </div>
+        </section>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Test variables
+        let testChart = null;
+        const testResults = document.getElementById('testResults');
+
+        function addTestResult(message, type = 'info') {
+            const div = document.createElement('div');
+            div.className = type;
+            div.textContent = `${new Date().toLocaleTimeString()}: ${message}`;
+            testResults.appendChild(div);
+            console.log(message);
+        }
+
+        function clearResults() {
+            testResults.innerHTML = '<div>Results cleared...</div>';
+        }
+
+        function testChartInitialization() {
+            addTestResult('Testing chart initialization...', 'info');
+            
+            try {
+                // Check if Chart.js is available
+                if (ChartManager.isChartJsAvailable()) {
+                    addTestResult('✅ Chart.js library is available', 'success');
+                } else {
+                    addTestResult('❌ Chart.js library not available', 'error');
+                    return;
+                }
+
+                // Test chart initialization
+                const canvas = document.getElementById('expenseChart');
+                if (canvas) {
+                    addTestResult('✅ Chart canvas element found', 'success');
+                    
+                    testChart = ChartManager.initChart(canvas);
+                    if (testChart) {
+                        addTestResult('✅ Chart initialized successfully', 'success');
+                        addTestResult(`Chart type: ${testChart.config.type}`, 'info');
+                        addTestResult(`Chart labels: ${testChart.data.labels.join(', ')}`, 'info');
+                    } else {
+                        addTestResult('❌ Chart initialization failed', 'error');
+                    }
+                } else {
+                    addTestResult('❌ Chart canvas element not found', 'error');
+                }
+            } catch (error) {
+                addTestResult(`❌ Error during initialization: ${error.message}`, 'error');
+            }
+        }
+
+        function testEmptyState() {
+            addTestResult('Testing empty state...', 'info');
+            
+            try {
+                if (!testChart) {
+                    testChartInitialization();
+                }
+                
+                ChartManager.updateChart(testChart, []);
+                addTestResult('✅ Empty state test completed', 'success');
+                
+                // Check if empty state is visible
+                const emptyState = document.getElementById('chartEmptyState');
+                const chartCanvas = document.getElementById('expenseChart');
+                
+                if (emptyState && emptyState.style.display !== 'none') {
+                    addTestResult('✅ Empty state message is visible', 'success');
+                } else {
+                    addTestResult('❌ Empty state message not visible', 'error');
+                }
+                
+                if (chartCanvas && chartCanvas.style.display === 'none') {
+                    addTestResult('✅ Chart canvas is hidden', 'success');
+                } else {
+                    addTestResult('❌ Chart canvas should be hidden', 'error');
+                }
+            } catch (error) {
+                addTestResult(`❌ Error during empty state test: ${error.message}`, 'error');
+            }
+        }
+
+        function testWithSampleData() {
+            addTestResult('Testing with sample data...', 'info');
+            
+            try {
+                if (!testChart) {
+                    testChartInitialization();
+                }
+                
+                const sampleTransactions = [
+                    { itemName: 'Lunch', amount: 12.50, category: 'Food' },
+                    { itemName: 'Bus Ticket', amount: 3.25, category: 'Transport' },
+                    { itemName: 'Movie', amount: 15.00, category: 'Fun' },
+                    { itemName: 'Groceries', amount: 45.75, category: 'Food' }
+                ];
+                
+                ChartManager.updateChart(testChart, sampleTransactions);
+                addTestResult('✅ Chart updated with sample data', 'success');
+                
+                // Check if chart is visible
+                const emptyState = document.getElementById('chartEmptyState');
+                const chartCanvas = document.getElementById('expenseChart');
+                
+                if (chartCanvas && chartCanvas.style.display !== 'none') {
+                    addTestResult('✅ Chart canvas is visible', 'success');
+                } else {
+                    addTestResult('❌ Chart canvas should be visible', 'error');
+                }
+                
+                if (emptyState && emptyState.style.display === 'none') {
+                    addTestResult('✅ Empty state message is hidden', 'success');
+                } else {
+                    addTestResult('❌ Empty state message should be hidden', 'error');
+                }
+                
+                // Check chart data
+                const chartData = testChart.data.datasets[0].data;
+                addTestResult(`Chart data: [${chartData.join(', ')}]`, 'info');
+                
+            } catch (error) {
+                addTestResult(`❌ Error during sample data test: ${error.message}`, 'error');
+            }
+        }
+
+        function testCategoryCalculation() {
+            addTestResult('Testing category calculation...', 'info');
+            
+            try {
+                const testTransactions = [
+                    { itemName: 'Lunch', amount: 10, category: 'Food' },
+                    { itemName: 'Dinner', amount: 20, category: 'Food' },
+                    { itemName: 'Bus', amount: 5, category: 'Transport' },
+                    { itemName: 'Movie', amount: 15, category: 'Fun' }
+                ];
+                
+                const totals = ChartManager.calculateCategoryTotals(testTransactions);
+                
+                addTestResult(`Food total: $${totals.Food}`, 'info');
+                addTestResult(`Transport total: $${totals.Transport}`, 'info');
+                addTestResult(`Fun total: $${totals.Fun}`, 'info');
+                
+                // Verify calculations
+                if (totals.Food === 30) {
+                    addTestResult('✅ Food category calculation correct', 'success');
+                } else {
+                    addTestResult(`❌ Food category calculation incorrect: expected 30, got ${totals.Food}`, 'error');
+                }
+                
+                if (totals.Transport === 5) {
+                    addTestResult('✅ Transport category calculation correct', 'success');
+                } else {
+                    addTestResult(`❌ Transport category calculation incorrect: expected 5, got ${totals.Transport}`, 'error');
+                }
+                
+                if (totals.Fun === 15) {
+                    addTestResult('✅ Fun category calculation correct', 'success');
+                } else {
+                    addTestResult(`❌ Fun category calculation incorrect: expected 15, got ${totals.Fun}`, 'error');
+                }
+                
+            } catch (error) {
+                addTestResult(`❌ Error during category calculation test: ${error.message}`, 'error');
+            }
+        }
+
+        function testChartUpdate() {
+            addTestResult('Testing chart update functionality...', 'info');
+            
+            try {
+                if (!testChart) {
+                    testChartInitialization();
+                }
+                
+                // Test with different data sets
+                const datasets = [
+                    [{ itemName: 'Coffee', amount: 5, category: 'Food' }],
+                    [
+                        { itemName: 'Coffee', amount: 5, category: 'Food' },
+                        { itemName: 'Taxi', amount: 10, category: 'Transport' }
+                    ],
+                    [
+                        { itemName: 'Coffee', amount: 5, category: 'Food' },
+                        { itemName: 'Taxi', amount: 10, category: 'Transport' },
+                        { itemName: 'Concert', amount: 25, category: 'Fun' }
+                    ]
+                ];
+                
+                datasets.forEach((data, index) => {
+                    ChartManager.updateChart(testChart, data);
+                    addTestResult(`✅ Chart update ${index + 1} completed`, 'success');
+                });
+                
+                addTestResult('✅ All chart update tests completed', 'success');
+                
+            } catch (error) {
+                addTestResult(`❌ Error during chart update test: ${error.message}`, 'error');
+            }
+        }
+
+        function testErrorHandling() {
+            addTestResult('Testing error handling...', 'info');
+            
+            try {
+                // Test with invalid data
+                ChartManager.updateChart(null, []);
+                addTestResult('✅ Handled null chart gracefully', 'success');
+                
+                ChartManager.updateChart(testChart, null);
+                addTestResult('✅ Handled null transactions gracefully', 'success');
+                
+                ChartManager.updateChart(testChart, 'invalid');
+                addTestResult('✅ Handled invalid transactions gracefully', 'success');
+                
+                // Test category calculation with invalid data
+                const invalidTotals = ChartManager.calculateCategoryTotals(null);
+                if (invalidTotals.Food === 0 && invalidTotals.Transport === 0 && invalidTotals.Fun === 0) {
+                    addTestResult('✅ Category calculation handles null data correctly', 'success');
+                } else {
+                    addTestResult('❌ Category calculation should return zeros for null data', 'error');
+                }
+                
+                addTestResult('✅ Error handling tests completed', 'success');
+                
+            } catch (error) {
+                addTestResult(`❌ Error during error handling test: ${error.message}`, 'error');
+            }
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            addTestResult('Page loaded, ready for testing', 'info');
+            addTestResult('Click buttons above to run individual tests', 'info');
+        });
+    </script>
+</body>
+</html>

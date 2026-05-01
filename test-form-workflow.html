@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Workflow Test</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; }
+        .test-form { max-width: 400px; margin: 20px 0; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 4px; }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+    </style>
+</head>
+<body>
+    <h1>Form Validation and Workflow Test</h1>
+    
+    <div class="test-section">
+        <h2>Interactive Form Test</h2>
+        <p>Test the form validation and submission workflow:</p>
+        
+        <form id="expenseForm" class="expense-form test-form">
+            <div class="form-group">
+                <label for="itemName">Item Name</label>
+                <input type="text" id="itemName" name="itemName" required>
+            </div>
+            <div class="form-group">
+                <label for="amount">Amount</label>
+                <input type="number" id="amount" name="amount" step="0.01" min="0" required>
+            </div>
+            <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category" name="category" required>
+                    <option value="">Select Category</option>
+                    <option value="Food">Food</option>
+                    <option value="Transport">Transport</option>
+                    <option value="Fun">Fun</option>
+                </select>
+            </div>
+            <button type="submit" id="submitBtn" disabled>Add Transaction</button>
+        </form>
+
+        <div class="status info">
+            <strong>Test Instructions:</strong>
+            <ol>
+                <li>Try submitting the form empty - should show validation errors</li>
+                <li>Fill in only some fields - submit button should remain disabled</li>
+                <li>Fill in all fields correctly - submit button should enable</li>
+                <li>Submit valid form - should show success message and clear form</li>
+                <li>Try invalid amounts (0, negative) - should show field-specific errors</li>
+            </ol>
+        </div>
+
+        <div id="testResults" class="status" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Current Balance</h2>
+        <div class="balance-display">
+            <span class="balance-label">Total Balance:</span>
+            <span class="balance-amount" id="totalBalance">$0.00</span>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Automated Tests</h2>
+        <div id="automatedTestResults"></div>
+        <button onclick="runAutomatedTests()">Run Automated Tests</button>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        let testTracker;
+
+        // Initialize the expense tracker
+        document.addEventListener('DOMContentLoaded', () => {
+            testTracker = new ExpenseTracker();
+            
+            // Override some methods for testing
+            const originalShowSuccessMessage = testTracker.showSuccessMessage;
+            const originalShowErrorMessage = testTracker.showErrorMessage;
+            
+            testTracker.showSuccessMessage = function(message) {
+                originalShowSuccessMessage.call(this, message);
+                showTestResult('success', `Success: ${message}`);
+            };
+            
+            testTracker.showErrorMessage = function(message) {
+                originalShowErrorMessage.call(this, message);
+                showTestResult('error', `Error: ${message}`);
+            };
+        });
+
+        function showTestResult(type, message) {
+            const resultsDiv = document.getElementById('testResults');
+            resultsDiv.className = `status ${type}`;
+            resultsDiv.textContent = message;
+            resultsDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                resultsDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        function runAutomatedTests() {
+            const resultsDiv = document.getElementById('automatedTestResults');
+            resultsDiv.innerHTML = '<h3>Running Tests...</h3>';
+            
+            const tests = [];
+
+            // Test 1: FormValidator functionality
+            const validator = new FormValidator();
+            
+            // Valid data test
+            const validData = { itemName: 'Test Item', amount: '10.50', category: 'Food' };
+            const validResult = validator.validateForm(validData);
+            tests.push({
+                name: 'Valid form data validation',
+                passed: validResult.isValid === true,
+                details: `Expected valid, got ${validResult.isValid}`
+            });
+
+            // Invalid data test
+            const invalidData = { itemName: '', amount: '0', category: '' };
+            const invalidResult = validator.validateForm(invalidData);
+            tests.push({
+                name: 'Invalid form data validation',
+                passed: invalidResult.isValid === false && Object.keys(invalidResult.errors).length > 0,
+                details: `Expected invalid with errors, got ${invalidResult.isValid} with ${Object.keys(invalidResult.errors).length} errors`
+            });
+
+            // Test 2: Transaction creation
+            try {
+                const transaction = new Transaction('Test Item', 15.75, 'Transport');
+                tests.push({
+                    name: 'Transaction creation',
+                    passed: transaction.itemName === 'Test Item' && transaction.amount === 15.75 && transaction.category === 'Transport',
+                    details: `Created transaction with correct properties`
+                });
+            } catch (error) {
+                tests.push({
+                    name: 'Transaction creation',
+                    passed: false,
+                    details: `Error creating transaction: ${error.message}`
+                });
+            }
+
+            // Test 3: AppState functionality
+            const appState = new AppState();
+            const testTransaction = new Transaction('Test', 10, 'Food');
+            appState.addTransaction(testTransaction);
+            
+            tests.push({
+                name: 'AppState transaction management',
+                passed: appState.transactions.length === 1 && appState.totalBalance === 10,
+                details: `Added transaction, count: ${appState.transactions.length}, balance: ${appState.totalBalance}`
+            });
+
+            // Test 4: Form data extraction
+            if (testTracker) {
+                // Set some test values
+                document.getElementById('itemName').value = 'Test Item';
+                document.getElementById('amount').value = '25.50';
+                document.getElementById('category').value = 'Fun';
+                
+                const formData = testTracker.getFormData();
+                tests.push({
+                    name: 'Form data extraction',
+                    passed: formData.itemName === 'Test Item' && formData.amount === '25.50' && formData.category === 'Fun',
+                    details: `Extracted: ${JSON.stringify(formData)}`
+                });
+                
+                // Clear the form
+                testTracker.clearForm();
+            }
+
+            // Display results
+            let html = '<h3>Test Results:</h3>';
+            let passed = 0;
+            
+            tests.forEach(test => {
+                const status = test.passed ? '✓' : '✗';
+                const className = test.passed ? 'success' : 'error';
+                html += `<div class="status ${className}">
+                    <strong>${status} ${test.name}</strong><br>
+                    ${test.details}
+                </div>`;
+                if (test.passed) passed++;
+            });
+            
+            html += `<div class="status info">
+                <strong>Summary: ${passed}/${tests.length} tests passed</strong>
+            </div>`;
+            
+            resultsDiv.innerHTML = html;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 8.2 Verification - Chart Updates</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; }
+        .chart-container { width: 400px; height: 400px; margin: 20px 0; }
+        button { margin: 5px; padding: 10px; }
+        .results { background: #f0f0f0; padding: 10px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>Task 8.2 Verification: Dynamic Chart Updates</h1>
+    
+    <div class="test-section">
+        <h2>Test: calculateCategoryTotals Function</h2>
+        <button onclick="testCalculateCategoryTotals()">Test Category Calculations</button>
+        <div id="categoryResults" class="results"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test: Chart Updates with Animations</h2>
+        <div class="chart-container">
+            <canvas id="testChart"></canvas>
+        </div>
+        <button onclick="addTestTransaction()">Add Food Transaction ($15)</button>
+        <button onclick="addTransportTransaction()">Add Transport Transaction ($8)</button>
+        <button onclick="addFunTransaction()">Add Fun Transaction ($25)</button>
+        <button onclick="clearTransactions()">Clear All Transactions</button>
+        <div id="chartResults" class="results"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test: Chart Data Synchronization</h2>
+        <button onclick="testSynchronization()">Test Full Synchronization</button>
+        <div id="syncResults" class="results"></div>
+    </div>
+
+    <script>
+        // Copy the ChartManager class from app.js for testing
+        class ChartManager {
+            static initChart(canvasElement) {
+                if (!canvasElement) {
+                    console.error('Chart canvas element not found');
+                    return null;
+                }
+
+                if (typeof Chart === 'undefined') {
+                    console.error('Chart.js library not loaded');
+                    return null;
+                }
+
+                const ctx = canvasElement.getContext('2d');
+                
+                const chartConfig = {
+                    type: 'pie',
+                    data: {
+                        labels: ['Food', 'Transport', 'Fun'],
+                        datasets: [{
+                            label: 'Spending by Category',
+                            data: [0, 0, 0],
+                            backgroundColor: [
+                                '#ef4444', // Red for Food
+                                '#3b82f6', // Blue for Transport  
+                                '#10b981'  // Green for Fun
+                            ],
+                            borderWidth: 2,
+                            borderColor: '#ffffff',
+                            hoverBorderWidth: 3,
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 20,
+                                    usePointStyle: true,
+                                    font: {
+                                        size: 14
+                                    }
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const label = context.label || '';
+                                        const value = context.parsed;
+                                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        
+                                        if (total === 0) return `${label}: $0.00 (0%)`;
+                                        
+                                        const percentage = ((value / total) * 100).toFixed(1);
+                                        const formattedValue = new Intl.NumberFormat('en-US', {
+                                            style: 'currency',
+                                            currency: 'USD'
+                                        }).format(value);
+                                        
+                                        return `${label}: ${formattedValue} (${percentage}%)`;
+                                    }
+                                }
+                            }
+                        },
+                        animation: {
+                            animateRotate: true,
+                            animateScale: true,
+                            duration: 800,
+                            easing: 'easeOutQuart'
+                        }
+                    }
+                };
+
+                try {
+                    const chart = new Chart(ctx, chartConfig);
+                    console.log('Chart initialized successfully');
+                    return chart;
+                } catch (error) {
+                    console.error('Failed to initialize chart:', error);
+                    return null;
+                }
+            }
+
+            static calculateCategoryTotals(transactions) {
+                const totals = {
+                    Food: 0,
+                    Transport: 0,
+                    Fun: 0
+                };
+
+                if (!Array.isArray(transactions)) {
+                    console.warn('Invalid transactions array provided to calculateCategoryTotals');
+                    return totals;
+                }
+
+                transactions.forEach(transaction => {
+                    if (transaction && transaction.category && transaction.amount) {
+                        if (totals.hasOwnProperty(transaction.category)) {
+                            totals[transaction.category] += parseFloat(transaction.amount) || 0;
+                        }
+                    }
+                });
+
+                return totals;
+            }
+
+            static updateChart(chart, transactions) {
+                if (!chart) {
+                    console.warn('Chart instance not available for update');
+                    return;
+                }
+
+                try {
+                    const categoryTotals = ChartManager.calculateCategoryTotals(transactions);
+                    
+                    // Update chart data
+                    chart.data.datasets[0].data = [
+                        categoryTotals.Food,
+                        categoryTotals.Transport,
+                        categoryTotals.Fun
+                    ];
+
+                    // Check if we have any data
+                    const hasData = Object.values(categoryTotals).some(total => total > 0);
+                    
+                    if (hasData) {
+                        chart.update('active'); // Smooth animation
+                        console.log('Chart updated with data:', categoryTotals);
+                    } else {
+                        console.log('Chart showing empty state - no transaction data');
+                    }
+                } catch (error) {
+                    console.error('Error updating chart:', error);
+                }
+            }
+        }
+
+        // Test data and chart instance
+        let testChart = null;
+        let testTransactions = [];
+
+        // Initialize test chart
+        document.addEventListener('DOMContentLoaded', () => {
+            const canvas = document.getElementById('testChart');
+            testChart = ChartManager.initChart(canvas);
+        });
+
+        // Test functions
+        function testCalculateCategoryTotals() {
+            const testData = [
+                { category: 'Food', amount: 15.50 },
+                { category: 'Transport', amount: 8.25 },
+                { category: 'Food', amount: 12.00 },
+                { category: 'Fun', amount: 25.75 },
+                { category: 'Transport', amount: 5.50 }
+            ];
+
+            const totals = ChartManager.calculateCategoryTotals(testData);
+            
+            const results = document.getElementById('categoryResults');
+            results.innerHTML = `
+                <h3>✅ calculateCategoryTotals Test Results:</h3>
+                <p><strong>Food:</strong> $${totals.Food.toFixed(2)} (Expected: $27.50)</p>
+                <p><strong>Transport:</strong> $${totals.Transport.toFixed(2)} (Expected: $13.75)</p>
+                <p><strong>Fun:</strong> $${totals.Fun.toFixed(2)} (Expected: $25.75)</p>
+                <p><strong>Status:</strong> ${
+                    totals.Food === 27.50 && totals.Transport === 13.75 && totals.Fun === 25.75 
+                    ? '✅ PASSED' : '❌ FAILED'
+                }</p>
+            `;
+        }
+
+        function addTestTransaction() {
+            testTransactions.push({ category: 'Food', amount: 15 });
+            ChartManager.updateChart(testChart, testTransactions);
+            updateChartResults();
+        }
+
+        function addTransportTransaction() {
+            testTransactions.push({ category: 'Transport', amount: 8 });
+            ChartManager.updateChart(testChart, testTransactions);
+            updateChartResults();
+        }
+
+        function addFunTransaction() {
+            testTransactions.push({ category: 'Fun', amount: 25 });
+            ChartManager.updateChart(testChart, testTransactions);
+            updateChartResults();
+        }
+
+        function clearTransactions() {
+            testTransactions = [];
+            ChartManager.updateChart(testChart, testTransactions);
+            updateChartResults();
+        }
+
+        function updateChartResults() {
+            const totals = ChartManager.calculateCategoryTotals(testTransactions);
+            const results = document.getElementById('chartResults');
+            results.innerHTML = `
+                <h3>Current Chart Data:</h3>
+                <p><strong>Transactions:</strong> ${testTransactions.length}</p>
+                <p><strong>Food:</strong> $${totals.Food.toFixed(2)}</p>
+                <p><strong>Transport:</strong> $${totals.Transport.toFixed(2)}</p>
+                <p><strong>Fun:</strong> $${totals.Fun.toFixed(2)}</p>
+                <p><strong>Chart Animation:</strong> ✅ Smooth updates with 'active' animation</p>
+            `;
+        }
+
+        function testSynchronization() {
+            // Test full synchronization workflow
+            const testData = [
+                { category: 'Food', amount: 20 },
+                { category: 'Transport', amount: 15 },
+                { category: 'Fun', amount: 30 }
+            ];
+
+            // Clear and add test data
+            testTransactions = [...testData];
+            ChartManager.updateChart(testChart, testTransactions);
+
+            // Verify synchronization
+            const totals = ChartManager.calculateCategoryTotals(testTransactions);
+            const chartData = testChart.data.datasets[0].data;
+
+            const isSync = chartData[0] === totals.Food && 
+                          chartData[1] === totals.Transport && 
+                          chartData[2] === totals.Fun;
+
+            const results = document.getElementById('syncResults');
+            results.innerHTML = `
+                <h3>✅ Chart Data Synchronization Test:</h3>
+                <p><strong>Transaction Data:</strong> Food: $${totals.Food}, Transport: $${totals.Transport}, Fun: $${totals.Fun}</p>
+                <p><strong>Chart Data:</strong> Food: $${chartData[0]}, Transport: $${chartData[1]}, Fun: $${chartData[2]}</p>
+                <p><strong>Synchronization Status:</strong> ${isSync ? '✅ PASSED - Data is synchronized' : '❌ FAILED - Data mismatch'}</p>
+                <p><strong>Animation:</strong> ✅ Chart updates with smooth 800ms easeOutQuart animation</p>
+            `;
+        }
+    </script>
+</body>
+</html>

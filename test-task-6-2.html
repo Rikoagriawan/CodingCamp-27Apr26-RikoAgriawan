@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 6.2 Test - Form Submission Workflow</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; }
+        .test-form { max-width: 400px; margin: 20px 0; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 4px; }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+    </style>
+</head>
+<body>
+    <h1>Task 6.2 Test: Form Submission and Transaction Creation Workflow</h1>
+    
+    <div class="test-section">
+        <h2>Requirements Testing</h2>
+        <div class="status info">
+            <strong>Task 6.2 Requirements:</strong>
+            <ul>
+                <li>Requirement 1.5: When a transaction is submitted, add it to the Transaction_List</li>
+                <li>Requirement 1.6: When a transaction is submitted, clear all field values</li>
+                <li>Requirement 2.1: When a transaction is added, store it in Local_Storage</li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Interactive Form Test</h2>
+        
+        <form id="expenseForm" class="expense-form test-form">
+            <div class="form-group">
+                <label for="itemName">Item Name</label>
+                <input type="text" id="itemName" name="itemName" required>
+            </div>
+            <div class="form-group">
+                <label for="amount">Amount</label>
+                <input type="number" id="amount" name="amount" step="0.01" min="0" required>
+            </div>
+            <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category" name="category" required>
+                    <option value="">Select Category</option>
+                    <option value="Food">Food</option>
+                    <option value="Transport">Transport</option>
+                    <option value="Fun">Fun</option>
+                </select>
+            </div>
+            <button type="submit" id="submitBtn" disabled>Add Transaction</button>
+        </form>
+
+        <div class="status info">
+            <strong>Test Steps:</strong>
+            <ol>
+                <li>Fill in all form fields with valid data</li>
+                <li>Submit the form</li>
+                <li>Verify success message appears</li>
+                <li>Verify form fields are cleared</li>
+                <li>Check localStorage for saved transaction</li>
+                <li>Check balance is updated</li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Current Balance</h2>
+        <div class="balance-display">
+            <span class="balance-label">Total Balance:</span>
+            <span class="balance-amount" id="totalBalance">$0.00</span>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>localStorage Content</h2>
+        <button onclick="checkLocalStorage()">Check localStorage</button>
+        <div id="storageContent" class="status" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Automated Test Results</h2>
+        <button onclick="runTests()">Run Automated Tests</button>
+        <div id="testResults"></div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        let testTracker;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            testTracker = new ExpenseTracker();
+            console.log('ExpenseTracker initialized for testing');
+        });
+
+        function checkLocalStorage() {
+            const storageDiv = document.getElementById('storageContent');
+            const data = localStorage.getItem('expense-tracker-transactions');
+            
+            if (data) {
+                try {
+                    const parsed = JSON.parse(data);
+                    storageDiv.className = 'status success';
+                    storageDiv.innerHTML = `<strong>localStorage Data:</strong><br><pre>${JSON.stringify(parsed, null, 2)}</pre>`;
+                } catch (error) {
+                    storageDiv.className = 'status error';
+                    storageDiv.innerHTML = `<strong>Error parsing localStorage:</strong> ${error.message}`;
+                }
+            } else {
+                storageDiv.className = 'status info';
+                storageDiv.innerHTML = '<strong>No data in localStorage</strong>';
+            }
+            storageDiv.style.display = 'block';
+        }
+
+        function runTests() {
+            const resultsDiv = document.getElementById('testResults');
+            resultsDiv.innerHTML = '<h3>Running Tests...</h3>';
+            
+            const tests = [];
+
+            // Clear localStorage for clean test
+            localStorage.removeItem('expense-tracker-transactions');
+
+            // Test 1: Form submission with valid data
+            try {
+                // Set form values
+                document.getElementById('itemName').value = 'Test Coffee';
+                document.getElementById('amount').value = '4.50';
+                document.getElementById('category').value = 'Food';
+
+                // Get initial state
+                const initialBalance = testTracker.appState.totalBalance;
+                const initialTransactionCount = testTracker.appState.transactions.length;
+
+                // Simulate form submission
+                const formData = testTracker.getFormData();
+                const validation = testTracker.formValidator.validateForm(formData);
+                
+                if (validation.isValid) {
+                    const transaction = new Transaction(formData.itemName, formData.amount, formData.category);
+                    testTracker.appState.addTransaction(transaction);
+                    const saveResult = testTracker.saveTransactions();
+                    
+                    tests.push({
+                        name: 'Transaction creation and state update',
+                        passed: testTracker.appState.transactions.length === initialTransactionCount + 1 &&
+                               testTracker.appState.totalBalance === initialBalance + 4.50,
+                        details: `Transactions: ${testTracker.appState.transactions.length}, Balance: $${testTracker.appState.totalBalance}`
+                    });
+
+                    tests.push({
+                        name: 'localStorage persistence',
+                        passed: saveResult.success,
+                        details: saveResult.success ? 'Transaction saved successfully' : `Save failed: ${saveResult.error}`
+                    });
+                } else {
+                    tests.push({
+                        name: 'Form validation',
+                        passed: false,
+                        details: `Validation failed: ${JSON.stringify(validation.errors)}`
+                    });
+                }
+            } catch (error) {
+                tests.push({
+                    name: 'Form submission workflow',
+                    passed: false,
+                    details: `Error: ${error.message}`
+                });
+            }
+
+            // Test 2: Form clearing functionality
+            try {
+                // Set form values again
+                document.getElementById('itemName').value = 'Test Item';
+                document.getElementById('amount').value = '10.00';
+                document.getElementById('category').value = 'Transport';
+
+                // Clear form
+                testTracker.clearForm();
+
+                const itemName = document.getElementById('itemName').value;
+                const amount = document.getElementById('amount').value;
+                const category = document.getElementById('category').value;
+
+                tests.push({
+                    name: 'Form clearing (Requirement 1.6)',
+                    passed: itemName === '' && amount === '' && category === '',
+                    details: `After clear - Item: "${itemName}", Amount: "${amount}", Category: "${category}"`
+                });
+            } catch (error) {
+                tests.push({
+                    name: 'Form clearing',
+                    passed: false,
+                    details: `Error: ${error.message}`
+                });
+            }
+
+            // Test 3: localStorage verification
+            try {
+                const storageData = localStorage.getItem('expense-tracker-transactions');
+                const parsed = storageData ? JSON.parse(storageData) : [];
+                
+                tests.push({
+                    name: 'localStorage data persistence (Requirement 2.1)',
+                    passed: Array.isArray(parsed) && parsed.length > 0,
+                    details: `Found ${parsed.length} transactions in localStorage`
+                });
+            } catch (error) {
+                tests.push({
+                    name: 'localStorage verification',
+                    passed: false,
+                    details: `Error: ${error.message}`
+                });
+            }
+
+            // Display results
+            let html = '<h3>Test Results:</h3>';
+            let passed = 0;
+            
+            tests.forEach(test => {
+                const status = test.passed ? '✓' : '✗';
+                const className = test.passed ? 'success' : 'error';
+                html += `<div class="status ${className}">
+                    <strong>${status} ${test.name}</strong><br>
+                    ${test.details}
+                </div>`;
+                if (test.passed) passed++;
+            });
+            
+            html += `<div class="status info">
+                <strong>Summary: ${passed}/${tests.length} tests passed</strong>
+            </div>`;
+            
+            resultsDiv.innerHTML = html;
+        }
+    </script>
+</body>
+</html>

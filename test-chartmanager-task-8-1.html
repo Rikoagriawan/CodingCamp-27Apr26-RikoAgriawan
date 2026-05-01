@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test ChartManager Task 8.1</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        .chart-container {
+            width: 400px;
+            height: 400px;
+            margin: 20px auto;
+        }
+        .chart-empty-state {
+            text-align: center;
+            padding: 40px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .test-result {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .pass { background: #d4edda; color: #155724; }
+        .fail { background: #f8d7da; color: #721c24; }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 4px;
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+        }
+        button:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <h1>ChartManager Task 8.1 Test</h1>
+    
+    <div class="test-section">
+        <h2>Test Results</h2>
+        <div id="testResults"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Chart Display</h2>
+        <div class="chart-container">
+            <canvas id="expenseChart"></canvas>
+        </div>
+        <div class="chart-empty-state" id="chartEmptyState">
+            <p>No transactions yet. Add some expenses to see your spending breakdown!</p>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test Controls</h2>
+        <button onclick="testEmptyState()">Test Empty State</button>
+        <button onclick="testWithData()">Test With Sample Data</button>
+        <button onclick="testCategoryColors()">Test Category Colors</button>
+        <button onclick="runAllTests()">Run All Tests</button>
+    </div>
+
+    <script>
+        // Include ChartManager class from app.js
+        class ChartManager {
+            static initChart(canvasElement) {
+                if (!canvasElement) {
+                    console.error('Chart canvas element not found');
+                    return null;
+                }
+
+                if (typeof Chart === 'undefined') {
+                    console.error('Chart.js library not loaded');
+                    return null;
+                }
+
+                const ctx = canvasElement.getContext('2d');
+                
+                const chartConfig = {
+                    type: 'pie',
+                    data: {
+                        labels: ['Food', 'Transport', 'Fun'],
+                        datasets: [{
+                            label: 'Spending by Category',
+                            data: [0, 0, 0],
+                            backgroundColor: [
+                                '#ef4444', // Red for Food
+                                '#3b82f6', // Blue for Transport  
+                                '#10b981'  // Green for Fun
+                            ],
+                            borderWidth: 2,
+                            borderColor: '#ffffff',
+                            hoverBorderWidth: 3,
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 20,
+                                    usePointStyle: true,
+                                    font: {
+                                        size: 14
+                                    }
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const label = context.label || '';
+                                        const value = context.parsed;
+                                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        
+                                        if (total === 0) return `${label}: $0.00 (0%)`;
+                                        
+                                        const percentage = ((value / total) * 100).toFixed(1);
+                                        const formattedValue = new Intl.NumberFormat('en-US', {
+                                            style: 'currency',
+                                            currency: 'USD'
+                                        }).format(value);
+                                        
+                                        return `${label}: ${formattedValue} (${percentage}%)`;
+                                    }
+                                }
+                            }
+                        },
+                        animation: {
+                            animateRotate: true,
+                            animateScale: true,
+                            duration: 800,
+                            easing: 'easeOutQuart'
+                        }
+                    }
+                };
+
+                try {
+                    const chart = new Chart(ctx, chartConfig);
+                    console.log('Chart initialized successfully');
+                    return chart;
+                } catch (error) {
+                    console.error('Failed to initialize chart:', error);
+                    ChartManager.showChartError();
+                    return null;
+                }
+            }
+
+            static calculateCategoryTotals(transactions) {
+                const totals = {
+                    Food: 0,
+                    Transport: 0,
+                    Fun: 0
+                };
+
+                if (!Array.isArray(transactions)) {
+                    console.warn('Invalid transactions array provided to calculateCategoryTotals');
+                    return totals;
+                }
+
+                transactions.forEach(transaction => {
+                    if (transaction && transaction.category && transaction.amount) {
+                        if (totals.hasOwnProperty(transaction.category)) {
+                            totals[transaction.category] += parseFloat(transaction.amount) || 0;
+                        }
+                    }
+                });
+
+                return totals;
+            }
+
+            static updateChart(chart, transactions) {
+                if (!chart) {
+                    console.warn('Chart instance not available for update');
+                    return;
+                }
+
+                try {
+                    const categoryTotals = ChartManager.calculateCategoryTotals(transactions);
+                    
+                    chart.data.datasets[0].data = [
+                        categoryTotals.Food,
+                        categoryTotals.Transport,
+                        categoryTotals.Fun
+                    ];
+
+                    const hasData = Object.values(categoryTotals).some(total => total > 0);
+                    
+                    if (hasData) {
+                        ChartManager.showChart();
+                        chart.update('active');
+                        console.log('Chart updated with data:', categoryTotals);
+                    } else {
+                        ChartManager.showEmptyState();
+                        console.log('Chart showing empty state - no transaction data');
+                    }
+                } catch (error) {
+                    console.error('Error updating chart:', error);
+                    ChartManager.showChartError();
+                }
+            }
+
+            static showChart() {
+                const chartCanvas = document.getElementById('expenseChart');
+                const emptyState = document.getElementById('chartEmptyState');
+                
+                if (chartCanvas) {
+                    chartCanvas.style.display = 'block';
+                }
+                
+                if (emptyState) {
+                    emptyState.style.display = 'none';
+                }
+            }
+
+            static showEmptyState() {
+                const chartCanvas = document.getElementById('expenseChart');
+                const emptyState = document.getElementById('chartEmptyState');
+                
+                if (chartCanvas) {
+                    chartCanvas.style.display = 'none';
+                }
+                
+                if (emptyState) {
+                    emptyState.style.display = 'block';
+                }
+            }
+
+            static showChartError() {
+                const chartContainer = document.querySelector('.chart-container');
+                const emptyState = document.getElementById('chartEmptyState');
+                
+                if (emptyState) {
+                    emptyState.innerHTML = `
+                        <div class="chart-error">
+                            <p>Unable to display chart. Please refresh the page.</p>
+                        </div>
+                    `;
+                    emptyState.style.display = 'block';
+                }
+                
+                const chartCanvas = document.getElementById('expenseChart');
+                if (chartCanvas) {
+                    chartCanvas.style.display = 'none';
+                }
+            }
+
+            static isChartJsAvailable() {
+                return typeof Chart !== 'undefined';
+            }
+        }
+
+        // Test variables
+        let chart = null;
+        let testResults = [];
+
+        // Initialize chart on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            const canvas = document.getElementById('expenseChart');
+            chart = ChartManager.initChart(canvas);
+            ChartManager.showEmptyState(); // Start with empty state
+            runAllTests();
+        });
+
+        function addTestResult(testName, passed, message) {
+            testResults.push({ testName, passed, message });
+            updateTestDisplay();
+        }
+
+        function updateTestDisplay() {
+            const resultsDiv = document.getElementById('testResults');
+            resultsDiv.innerHTML = testResults.map(result => 
+                `<div class="test-result ${result.passed ? 'pass' : 'fail'}">
+                    <strong>${result.testName}:</strong> ${result.passed ? 'PASS' : 'FAIL'} - ${result.message}
+                </div>`
+            ).join('');
+        }
+
+        function testChartInitialization() {
+            const passed = chart !== null && typeof chart === 'object';
+            addTestResult('Chart Initialization', passed, 
+                passed ? 'Chart initialized successfully' : 'Chart failed to initialize');
+        }
+
+        function testChartJsAvailability() {
+            const passed = ChartManager.isChartJsAvailable();
+            addTestResult('Chart.js Library', passed, 
+                passed ? 'Chart.js is available' : 'Chart.js is not loaded');
+        }
+
+        function testCategoryColors() {
+            if (!chart) {
+                addTestResult('Category Colors', false, 'Chart not initialized');
+                return;
+            }
+
+            const colors = chart.data.datasets[0].backgroundColor;
+            const expectedColors = ['#ef4444', '#3b82f6', '#10b981'];
+            const passed = colors.length === 3 && 
+                          colors[0] === expectedColors[0] && // Food: Red
+                          colors[1] === expectedColors[1] && // Transport: Blue
+                          colors[2] === expectedColors[2];   // Fun: Green
+
+            addTestResult('Category Colors', passed, 
+                passed ? 'Food: Red, Transport: Blue, Fun: Green' : 
+                `Expected ${expectedColors.join(', ')}, got ${colors.join(', ')}`);
+        }
+
+        function testEmptyState() {
+            ChartManager.showEmptyState();
+            const chartCanvas = document.getElementById('expenseChart');
+            const emptyState = document.getElementById('chartEmptyState');
+            
+            const passed = chartCanvas.style.display === 'none' && 
+                          emptyState.style.display === 'block';
+            
+            addTestResult('Empty State Management', passed, 
+                passed ? 'Empty state shown correctly' : 'Empty state not working properly');
+        }
+
+        function testWithData() {
+            const sampleTransactions = [
+                { category: 'Food', amount: 25.50 },
+                { category: 'Transport', amount: 15.00 },
+                { category: 'Fun', amount: 30.75 }
+            ];
+
+            ChartManager.updateChart(chart, sampleTransactions);
+            
+            const chartCanvas = document.getElementById('expenseChart');
+            const emptyState = document.getElementById('chartEmptyState');
+            
+            const passed = chartCanvas.style.display === 'block' && 
+                          emptyState.style.display === 'none';
+            
+            addTestResult('Chart with Data', passed, 
+                passed ? 'Chart displays with sample data' : 'Chart not showing with data');
+        }
+
+        function testCategoryCalculations() {
+            const sampleTransactions = [
+                { category: 'Food', amount: 25.50 },
+                { category: 'Food', amount: 12.25 },
+                { category: 'Transport', amount: 15.00 },
+                { category: 'Fun', amount: 30.75 }
+            ];
+
+            const totals = ChartManager.calculateCategoryTotals(sampleTransactions);
+            const passed = totals.Food === 37.75 && 
+                          totals.Transport === 15.00 && 
+                          totals.Fun === 30.75;
+
+            addTestResult('Category Calculations', passed, 
+                passed ? 'Category totals calculated correctly' : 
+                `Expected Food: 37.75, Transport: 15, Fun: 30.75, got Food: ${totals.Food}, Transport: ${totals.Transport}, Fun: ${totals.Fun}`);
+        }
+
+        function runAllTests() {
+            testResults = []; // Clear previous results
+            
+            testChartJsAvailability();
+            testChartInitialization();
+            testCategoryColors();
+            testCategoryCalculations();
+            testEmptyState();
+            
+            // Test with data after a short delay
+            setTimeout(() => {
+                testWithData();
+            }, 500);
+        }
+    </script>
+</body>
+</html>
